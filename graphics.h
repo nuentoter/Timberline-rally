@@ -1,0 +1,212 @@
+
+// Body sections are in metres, front along +y.
+void racer(P origin,float scale,float angle,int k,bool stop){
+ float sn=sinf(angle),cs=cosf(angle),tail=k==0?-1.85f:k==1?-2.12f:-2.34f;
+ auto at=[&](float x,float y,float z){return origin+P{x*cs+y*sn,(x*sn-y*cs)*.68f-z*.74f}*scale;};
+ U paint=cars[k].paint,light=mixc(paint,white,68),dark=mixc(paint,ink,86);
+ U trim=k==1?0xffea52:k==0?white:0x172536,black=0x0f1821;
+ auto panel=[&](float x,float y,float w,float d,float z,U c){
+ quad(at(x,y,z),at(x+w,y,z),at(x+w,y+d,z),at(x,y+d,z),c);};
+ auto rear=[&](float x,float y,float z,float w,float h,U c){
+ quad(at(x,y,z),at(x+w,y,z),at(x+w,y,z+h),at(x,y,z+h),c);};
+ panel(-1,tail-.22,2.3,4.5,0,0x750f1422);
+ panel(-1,tail,2,2.1-tail,0,black);
+ for(int s:{1,-1}){
+ for(float yy:{tail+.47f,1.42f}){
+ float x=s*1.02f;
+ P a=at(x,yy,.36);
+ for(int j=0;j<12;j++){
+ auto wheel=[&](float t,float rad){return at(x,yy+cosf(t)*rad,.36f+sinf(t)*rad);};
+ float t=j*.523599f;
+ tri(a,wheel(t,.39),wheel(t+.524,.39),black);
+ tri(a,wheel(t,.25),wheel(t+.524,.25),j%2?gray:white);
+ tri(a,wheel(t,.12),wheel(t+.524,.12),ink);}}
+ quad(at(s,tail,.27),at(s,2,.27),at(s*.94,2,.84),at(s*.94,tail,.89),s*sn>0?dark:paint);
+ quad(at(s,tail,.34),at(s,2,.34),at(s,2,.49),at(s,tail,.49),trim);}
+ panel(-.96,tail,1.92,2-tail,.88,light);
+ for(float x:{-.34f,.12f})panel(x,tail,.22,2-tail,.89,trim);
+ panel(-.55,1.47,1.1,.23,.9,black);
+ for(int i=0;i<4;i++)panel(-.48+i*.26,1.5,.17,.16,.91,gray);
+ float z=k==2?1.27f:1.48f,back=k==0?-1.17f:-.81f;
+ quad(at(-.89,1.28,.9),at(.89,1.28,.9),at(.72,.48,z),at(-.72,.48,z),0x254150);
+ tri(at(-.85,1.24,.91),at(.48,1.24,.91),at(-.69,.54,z),0x547986);
+ for(int s:{-1,1}){
+ quad(at(s*.92,1.26,.89),at(s*.92,back-.33,.89),at(s*.72,back,z),at(s*.72,.48,z),black);
+ panel(s*1.09-.12,.61,.24,.22,1.05,paint);
+ stroke(at(s*.91,-.27,.9),at(s*.72,-.24,z),scale*.047,dark);}
+ rear(-.99,tail,.21,1.98,.69,dark);
+ rear(-.98,tail,.42,1.96,.36,black);
+ rear(-.28,tail,.38,.56,.19,white);
+ for(int j=0;j<6;j++)rear(-.23+j*.08,tail,.43,.045,.092,ink);
+ for(int j=0;j<4;j++)rear(-.69+j*.31,tail,.09,.043,.17,black);
+ for(float x:{-.92f,.42f}){
+ rear(x,tail,.5,.5,.22,stop?0xff3a1e:0xb11225);
+ rear(x,tail,.63,.5,.07,stop?white:0xff7751);}
+ rear(-.87,tail,.15,1.74,.14,black);
+ rear(.45,tail,.16,.23,.09,gray);
+ quad(at(-.84,back-.37,.89),at(.84,back-.37,.89),at(.72,back,z),at(-.72,back,z),0x142332);
+ tri(at(-.8,back-.34,.92),at(.2,back,z),at(-.7,back,z),0x335164);
+ panel(-.73,back,1.46,.5-back,z,paint);
+ panel(-.61,back+.09,1.22,.39-back,z+.01,trim);
+ for(float x:{-.71f,.63f})panel(x,back,.08,.5-back,z+.01,dark);
+ for(float x:{-.82f,.54f})panel(x,1.33,.27,.43,.9,dark);
+ // roof number, cut from the contrasting livery
+ U mark=k==2?white:ink;
+ panel(-.32,-.68,.13,.8,z+.02,mark);
+ panel(.05,.02,.49,.12,z+.02,mark);
+ quad(at(.39,.11,z+.02),at(.55,.11,z+.02),at(.21,-.68,z+.02),at(.05,-.68,z+.02),mark);
+ panel(-.34,.24,.68,.21,z+.08,dark);
+ rear(-.34,.24,z,.68,.08,ink);
+ if(k!=2){
+ for(float x:{-.68f,.55f})rear(x,tail+.11,.9,.12,.33,black);
+ panel(-1,tail-.05,2,.31,1.23,black);
+ panel(-1,tail+.14,2,.13,1.24,light);}
+}
+void vehicle(int x,int y,int k,int z,int yaw,bool brake){
+ racer({2.f*x,2.f*y-z*19.f},z*22.f,-.59f,k,brake);}
+struct Palette{U turf,grass,dirt,rock,tree,sun,road,edge,shade;};
+Palette colors[]={
+ {0x899c52,0xbac56a,0xc88c51,0x747767,0x103e39,0x498154,0xde9b5e,0xfbc578,0x55213042},
+ {0xb55a38,0xffab34,0xe48c3d,0x774d54,0x541e39,0xe44d21,0x464154,0xffdfb3,0x601f1539},
+ {0xe4eff2,0xb7d6e6,0x86aec8,0x62859e,0x153551,0x47728a,0xa3c3d4,0xfaffff,0x55425890}};
+void fir(P base,float h,U seed,Palette q){
+ if(base.x<-h*.55||base.x>R+h*.55||base.y-h>B)return;
+ U dark=mixc(q.tree,ink,seed%62),lit=mixc(q.sun,q.tree,seed%104);
+ if(st==1&&seed%3==1){dark=0x96322b;lit=0xffb221;}
+ P up={-.048f*h,-h},right={h*.26f,0};
+ stroke(base,base+up*.56,h*.029,0x432f37);
+ for(int j=0;j<3;j++){
+ float w=(1-.235f*j)*( .87f+float(seed%21)/100);
+ P p=base+up*(.19f+j*.211f),top=p+up*(.42f-j*.022f);
+ P l=p-right*w,c=p+P{-.036f*h,h*.092f*w},r=p+right*w;
+ tri(l,c,top,lit);tri(c,r,top,dark);
+ tri(c,p+right*(w*.36f),top,mixc(lit,dark,152));
+ if(st==2){
+ P a=top+(l-top)*.77,b=top+(c-top)*.84,d=top+(r-top)*.71;
+ tri(a,b,top,0xf6fbff);tri(b,d,top,0x87abcc);}
+ }}
+struct RoadPt{float x,y,a;};
+float viewAngle(double p){return .205*cos(p*.009+st*2)-road(p+12)*8;}
+void world(double p,double off){
+ Palette q=colors[st];box(0,0,fast?W/2:W,fast?H/2:H,q.turf);
+ float width=routes[st].width;
+ // Follow the local tangent with a small cinematic offset.
+ float cam=viewAngle(p);
+ float anchor=480+off*8-cam*460;
+ float bend[160]{},slope[160]{};
+ int zero=int(p);
+ float fraction=p-zero;
+ for(int i=21;i<160;i++){
+ float k=curve[min(9999,zero+i-20)];
+ slope[i]=slope[i-1]+k;
+ bend[i]=bend[i-1]+slope[i] *.89f;}
+ for(int i=19;i>=0;i--){
+ slope[i]=slope[i+1]-curve[max(0,zero+i-20)];
+ bend[i]=bend[i+1]-slope[i]*.89f;}
+ auto scale=[](float d){return 25.f/(1+.028f*d);};
+ auto at=[&](int i,float x){
+ float d=i-20-fraction,k=scale(d);
+ return P{anchor+(x-float(off)+bend[i]+cam*d)*k,375-d*k*.675f};};
+ auto band=[&](int i,float a,float b,float c,float d,U col){
+ quad(at(i,a),at(i,b),at(i+1,d),at(i+1,c),col);};
+ for(int i=97;i>=6;i--){
+ int m=zero+i-20;U h=hash1(m);float n=(int(h%17)-8)*.018f;
+ for(int s:{-1,1}){
+ float w=s*width;
+ 
+ for(int j=0;j<4;j++){
+ U g=hash1(h+s*131+j*67);float x=w+s*(1+g%320*.08);
+ tri(at(i,x),at(i+1,x+s*3),at(i+g%8,x+s*(g%11)),mixc(q.turf,g%2?q.grass:q.tree,25+g%66));}
+ band(i,w,w+s*(.67+n),w,w+s*.62,mixc(q.dirt,q.turf,70));
+ band(i,w,w-s*.3,w,w-s*.3,st==1&&abs(curve[max(0,m)])>.005&&m%6<3?red:q.edge);}
+ float w=width-.23;
+ band(i,-w,w,-w,w,q.road);
+ for(int s:{-1,1}){
+ float x=s*w;
+ band(i,x,x-s*(.5+n),x,x-s*.56,mixc(q.road,q.edge,70));
+ if(st==1)band(i,x-s*.47,x-s*.57,x-s*.47,x-s*.57,white);
+ for(int j=0;j<2;j++){
+ float r=s*(1.4f+j*1.75f);
+ band(i,r,r+.42,r,r+.42,mixc(q.road,ink,st==2?15:9));}}
+ if(st==1&&(m+20)%8<4)band(i,-.055,.055,-.055,.055,0xffc96d);
+ for(int j=0;j<(fast?5:10);j++){
+ U g=hash1(h+j);float x=(int(g%1000)-500)*w/500.f;
+ P a=at(i,x),b=at(i+1,x),u=a+(b-a)*((g%96)*.01);
+ tri(u,u+P{scale(i-20)*.09f,0},u+(b-a)*.21,mixc(q.road,g%2?ink:white,30));}
+ if(m==int(lengthM)||m==int(lengthM)/3||m==int(lengthM)*2/3||m==0)
+ for(int j=0;j<20;j++){float l=width*(j*.1-1);
+ band(i,l,l+width*.1,l,l+width*.1,j%2?white:ink);}
+ }
+ // Shadow pass before opaque geometry
+ for(int pass=0;pass<2;pass++)for(int i=97;i>=7;i--){
+ int m=zero+i-20;float f=scale(i-20-fraction);
+ for(int s:{-1,1}){
+ U h=hash1(m*19+s*71);
+ for(int j=3;j>=0;j--){
+ U g=hash1(h+134*j);
+ if(g%4||((m+1024)/31)%4==1&&j<2||((m+16)%124<27&&s==1))continue;
+ float x=s*(width+2.8f+5.1f*j+g%39*.1f);
+ P a=at(i,x);
+ float high=f*(4.5f+g%47*.11f)*clamp((i-7-fraction)*.27f,0.f,1.f);
+ if(!pass){
+ if(a.x>R||a.x+high*1.25f<0||a.y>B)continue;
+ P dir={high*.99f,high*.43f},u={-.065f*high,.19f*high};
+ P l=a+dir;
+ stroke(a,a+dir*.22f,high*.03f,q.shade);
+ P top=a+dir*.2f;
+ for(int t=0;t<3;t++){
+ float wid=1-t*.22;
+ P n=a+dir*(.4f+.2f*t),v=top+u*wid,w=top-u*wid;
+ quad(v,w,n-u*(wid-.44f),n+u*(wid-.44f),q.shade);
+ top=n;}
+ tri(top+u*.41,top-u*.41,l,q.shade);}
+ else fir(a,high,g,q);}
+ if(!pass)continue;
+ // Service crews, shelter tents and timing boards occupy clearings.
+ if(s==1&&(m+16)%124==14){
+ P b=at(i,width+6.8f),up={0,-f},side={f,0};
+ U paint=m%248<124?0xff4624:0x1d76a5;
+ for(float x:{-2.f,2.f})stroke(b+side*x,b+side*x+up*2.3,.055*f,ink);
+ P l=b+up*2.35-side*2.2,r=l+side*4.4,peak=b+up*4.75;
+ quad(l,r,r-up*.41,l-up*.41,paint);
+ tri(l,peak,r,white);tri(l,l+side*1.47,peak,paint);tri(r,r-side*1.47,peak,paint);
+ tri(l,l+up*1.22+side*.57,peak,mixc(paint,ink,45));
+ tri(r,r+up*1.22-side*.57,peak,mixc(paint,ink,117));
+ }
+ if(s==1&&(m+16)%124>4&&(m+16)%124<22){
+ P a=at(i,width+2.65+h%9*.14),up={0,-f},right={f,0};
+ U suit=h%3==0?gold:h%3==1?ink:0xf04e2e;
+ for(int t:{-1,1}){
+ stroke(a+right*(t*.14),a+up*.75,.092*f,ink);
+ stroke(a+up*1.19,a+right*(t*.39)+up*(.83f+h%7*.13f),f*.085,suit);}
+ stroke(a+up*.67,a+up*1.33,f*.23,suit);
+ stroke(a+up*1.34,a+up*1.64,f*.151,0xc88865);
+ stroke(a+up*1.58,a+up*1.75,f*.18,white);}
+ if(m%124>=113||m%124<=5){
+ P a=at(i,s*(width+1.42f)),b=at(i+1,s*(width+1.42f)),up={0,-f*.92f};
+ quad(a,b,b+up,a+up,(m/2)%2?white:red);}
+ 
+ if(m%3==0){
+ P a=at(i,s*(width+1.3+h%54*.094));float w=f*(.18+h%16*.04);
+ P b=a+P{w,-w*.52f},c=a+P{-.7f*w,-w},d=a+P{-w,0};
+ tri(a,b,c,q.rock);tri(c,d,a,mixc(q.rock,white,96));tri(a,b,a+P{w,w*.2f},q.tree);}
+ for(int j=0;j<4;j++){
+ U g=hash1(h+71*j);P a=at(i,s*(width+.7+g%176*.064));
+ float w=f*(.08+g%19*.018);
+ for(int b=-1;b<=1;b++)
+ tri(a,a+P{w*.5f,0},a+P{w*b,-w},g%2?q.grass:mixc(q.turf,q.tree,106));}
+ if((m+500)%90<38&&m%3==0){
+ P a=at(i,s*(width+1.65)),b=at(i+3,s*(width+1.65)),up={0,-f*.83f};
+ stroke(a,a+up,.085*f,ink);stroke(a+up*.8,b+up*.74,.07*f,st==2?red:white);
+ stroke(a+up*.55,b+up*.51,.045*f,red);}
+ if(m%11==0){
+ P a=at(i,s*(width+.54)),up={0,-1.14f*f};
+ stroke(a,a+up,.095*f,white);stroke(a+up*.61,a+up,.105*f,red);}
+ if(m%53==0){
+ P a=at(i,s*(width+1.25)),up={0,-3.18f*f};
+ stroke(a,a+up,.041*f,ink);
+ quad(a+up,a+up+P{.68f*f,-.17f*f},a+up*.29+P{.68f*f,-.17f*f},a+up*.29,m%2?red:gold);
+ for(int j=0;j<3;j++)stroke(a+up*(.52+j*.13),a+up*(.57+j*.13)+P{.68f*f,0},f*.05,ink);}
+ }}
+}
+
