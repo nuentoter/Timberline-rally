@@ -1,15 +1,17 @@
-# Timberline Rally 2.0
+# Timberline Rally
 
-A single-player Linux rally game with three cars, three stages, a championship and time trials.
+## Android 3.0.0 · County Drive
 
-![Timberline Rally gameplay](Timberline-2.0-Gameplay.png)
+[Download the signed Android APK](Timberline-Rally-3.0.0.apk) · [Build instructions and tests](android/README.md)
 
-## Play
+Choose **County Drive** to start in Alder Falls. Pick a local delivery, a cross-town haul, a getaway or free roam. Drive through the marked north or south exit to travel between Alder Falls, Copper Harbor and Frost Hollow. Each connecting road loads as a separate stage.
 
-Download the [Linux x86-64 build](Timberline-Rally-2.0-Linux.zip), extract it and run `./timberline` inside the Timberline2 directory. Requires the SDL2 runtime. On Archcraft, use `sdl2-compat`.
+Championship, Time Trial and Gymkhana are still available. The offline Android game, assets, build scripts and driving tests are in [android/](android/). Keep your signing key outside this repository.
 
-## Build from source
+![County Drive gameplay](County-Drive.png)
 
-Run `sh build.sh` with GNU C++ and the SDL2 runtime installed. Run `./timberline --test` for game logic checks and `./timberline --benchmark` for frame timings.
+## Linux 2.0
 
-Press F3 for FPS and F4 for lighter graphics. See [the manual](README.txt) for controls and options.
+[Linux package](Timberline-Rally-2.0-Linux.zip) · [Original instructions](README.txt)
+
+The original Linux sources and build script remain at the repository root.
