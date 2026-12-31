@@ -161,7 +161,127 @@ function input(n){
  let level=0
  for(let v of fingers.values())if(v.name===n)level=n==='wheel'?v.level:Math.max(level,v.level)
  return level}
-function go(n){if(n==='race')fps=null;previousPaint=frames=slowWindows=goodWindows=0;heldFor=lastDir=0;acc=0;page=n;fingers.clear();if(vol)vol.gain.value=lastVolume=0;dirty=true}
+// In-memory flight recorder. Sample after integration, log raw touch changes
+// at their event timestamps. No pointer capture outside the driving page.
+const fields='tick car stage town county reversedRoad reverse x y heading camera pos offset speed lateralSpeed yawRate gear rpm request axis rack wheelAngle gas brake hand throttle pedal ebrake frontSlip rearSlip frontLoad pitchAccel rollG grip frontFx rearFx frontFy rearFy yawAccel longAccel lateralAccel powerSlide wheelExcess slipPower air loadZ rutForce grade curvature width damage impacts spins countdown lockout shiftTime heldFor flags canvasWidth frameMs simTime angleDemand contact loadFL_N loadFR_N loadRL_N loadRR_N pitchRad rollRad heaveM sideslipRad'.split(' ')
+const LIMIT=14400
+let recording=false,recBack='menu',tone='',logbook=null,lastFlag=-999,clearAsk=false
+function newLog(){
+ logbook={n:0,ptr:0,events:[],frames:[],fc:0,ring:new Float64Array(fields.length*LIMIT),origin:performance.now(),lastFrame:0,delta:0}
+ lastFlag=-999;tone='';clearAsk=false
+}
+function trace(kind,e,p){
+ if(!recording)return
+ const l=logbook,v=e&&fingers.get(e.pointerId)
+ l.events[l.ptr++%48000]=[l.n,Math.round(performance.now()-l.origin),kind,e?.pointerId??null,
+ p?Math.round(p.x):null,p?Math.round(p.y):null,v?.name||'',v?.level??0,
+ Number.isFinite(e?.timeStamp)?Math.round(e.timeStamp-l.origin):null]
+}
+function frameLog(t){
+ const l=logbook
+ l.delta=l.lastFrame?Math.round((t-l.lastFrame)*10)/10:0
+ l.lastFrame=t
+ l.frames[l.fc++%30000]=[l.n,Math.round(t-l.origin),l.delta]
+}
+let requestAxis=0
+function sample(axis,gas,brake,hand,angle=0,mu=0,fx=0,rx=0,fy=0,ry=0,yaw=0,long=0,lat=0){
+ const l=logbook,k=l.n++,i=k%LIMIT*fields.length
+ const flags=(save.raw?1:0)|(save.manual?2:0)|(save.auto?4:0)|(save.analog?8:0)|(save.north?16:0)|(save.low?32:0)|((save.response??1)<<6)|(save.metric?256:0)
+ let m=Math.floor(pos),r=stages[st]
+ l.ring.set([k,id,st,gym?placeForTrace():-1,+county,+(!!trip?.d),+(gym&&reverse),tx,ty,heading,camYaw,pos,off,speed,side,yawRate,gear,rpm,requestAxis,axis,steer,angle,+gas,+brake,+hand,throttle,pedal,drift,frontSlip,rearSlip,frontLoad,ax,rollG,mu,fx,rx,fy,ry,yaw,long,lat,powerSlide,wheelExcess,slipPower,air,loadZ,rutForce,gym?0:r.grade[m],gym?0:r.curve[m],gym?0:r.width[m],damage,hits,spinCount,count,lockout,shiftTime,heldFor,flags,cv.width,l.delta,time,steer*steerLimit(speed)*(gym?1.15:1),contact,...loads,pitch,roll,heave,Math.atan2(side,Math.max(speed,.1))],i)
+}
+function placeForTrace(){return county?place:0}
+function isSliding(row){return row[44]===0&&(row[41]>.3||(row[13]>4&&Math.abs(row[70])>.116))}
+function assemble(){
+ let l=logbook,first=Math.max(0,l.n-LIMIT),rows=[],peak=0,sliding=0,opposed=0
+ const recent=(a,n)=>a.slice(n%a.length).concat(a.slice(0,n%a.length)).filter(v=>v[0]>=first)
+ let events=recent(l.events,l.ptr),frames=recent(l.frames,l.fc)
+ for(let k=first;k<l.n;k++){
+ let start=k%LIMIT*fields.length
+ let row=Array.from(l.ring.subarray(start,start+fields.length),v=>Math.round(v*100000)/100000)
+ rows.push(row);peak=Math.max(peak,row[13])
+ if(isSliding(row))sliding++
+ if(row[18]*row[15]<-.08)opposed++}
+ let timings=frames.map(f=>f[2]).filter(x=>x>0).sort((a,b)=>a-b)
+ return {format:'Timberline handling 1',version:'3.0.5',hz:120,firstTick:first,totalTicks:l.n,
+ chassisSI:chassis.map(([mass,wheelbase,frontFraction,cgHeight],j)=>({mass,wheelbase,frontFraction,cgHeight,track:suspension[j][0]})),created:new Date().toISOString(),cars:cars.map(c=>c[0]),stages:stages.map(r=>r[0]),towns,
+ viewport:[window.innerWidth,window.innerHeight,window.devicePixelRatio],
+ summary:{seconds:rows.length/120,peakForwardMps:peak,slideSeconds:sliding/120,opposedInputYawSeconds:opposed/120,frameP95ms:timings[Math.floor(.95*timings.length)]||0,framesOver34ms:timings.filter(x=>x>34).length,flags:events.filter(e=>e[2]==='FLAG').map(e=>e[0])},
+ units:'SI, radians, right positive. Request before stability, axis after assist, rack normalized. Forces per kg before slide blending. Town -1 means stage. Touch XY in 960x540.',
+ flagBits:'1 raw, 2 manual, 4 auto gas, 8 analog brake, 16 north, 32 light, bits 6-7 response, 256 metric',
+ eventColumns:'tick receivedMs type pointer x y control level eventMs',events,frameColumns:'tick rafMs intervalMs',frames,fields,rows}
+}
+function recentReport(seconds){
+ let report=assemble(),first=Math.max(report.firstTick,report.totalTicks-seconds*120)
+ report.firstTick=first
+ report.rows=report.rows.slice(-seconds*120)
+ report.events=report.events.filter(e=>e[0]>=first)
+ report.frames=report.frames.filter(f=>f[0]>=first)
+ let timing=report.frames.map(f=>f[2]).filter(t=>t>0).sort((a,b)=>a-b)
+ let r=report.rows
+ report.summary={seconds:r.length/120,peakForwardMps:Math.max(...r.map(a=>a[13])),
+ slideSeconds:r.filter(isSliding).length/120,opposedInputYawSeconds:r.filter(a=>a[18]*a[15]<-.08).length/120,
+ frameP95ms:timing[Math.floor(.95*timing.length)]||0,framesOver34ms:timing.filter(t=>t>34).length,
+ flags:report.summary.flags.filter(t=>t>=first)}
+ return report
+}
+function steeringText(r){
+ let lines=['Timberline '+r.version+' | last '+r.summary.seconds.toFixed(2)+' s | 120 Hz source, 5 Hz overview',
+ 'Car 0 Finch 1 Lynx 2 Moose. Positive = right. Input and rack in %, angles in degrees.',
+ 'seconds car mph request assisted rack wheel yawDegPerSec frontSlip rearSlip gas% brake% frameMs']
+ for(let j=0;j<r.rows.length;j+=24){
+ let v=r.rows[j]
+ lines.push([(j/120).toFixed(1),v[1],Math.round(Math.hypot(v[13],v[14])*2.23694),...[18,19,20].map(i=>Math.round(v[i]*100)),...[21,15,28,29].map(i=>Math.round(v[i]*57.296)),Math.round(v[25]*100),Math.round(v[26]*100),v[59]].join(' '))}
+ lines.push('Flags in seconds: '+r.summary.flags.map(t=>((t-r.firstTick)/120).toFixed(2)).join(', '))
+ return lines.join('\n')
+}
+function reportText(r){
+ if(!r.rows.length)throw Error('Empty')
+ return steeringText(r)+'\n--- TIMBERLINE REPLAY ---\n'+JSON.stringify(r,null,0).replace(/\],\[/g,'],\n[')
+}
+function copySummary(){
+ if(!logbook?.n){tone='Drive first to collect samples.';return}
+ recording=false
+ let field=document.createElement('textarea')
+ field.value=steeringText(recentReport(30));field.readOnly=true
+ field.style.cssText='position:fixed;inset:4% 4% 22%;width:92%;height:74%;background:white;color:black;user-select:text;-webkit-user-select:text;touch-action:auto;font:13px monospace;z-index:20'
+ let close=document.createElement('button')
+ close.style.cssText='position:fixed;left:5%;bottom:3%;width:90%;height:16%;background:#dbff4a;color:black;font:bold 16px sans-serif;z-index:21'
+ close.textContent='Select and copy the text above  /  Close'
+ close.onclick=()=>{field.remove();close.remove()}
+ document.body.append(field,close);field.focus();field.select()
+ try{if(document.execCommand('copy'))close.textContent='Copied. Paste in chat  /  Close'}catch{}
+}
+function exportLog(seconds=30){
+ recording=false;clearAsk=false
+ try{
+ const file=reportText(recentReport(seconds))
+ const size=new TextEncoder().encode(file).length
+ if(window.Timberline)window.Timberline.saveReport(file)
+ else{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([file],{type:'text/plain'}));a.download='Timberline-Handling.txt';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+ tone='Prepared '+size.toLocaleString()+' bytes. Wait for Android verification.'}
+ catch(e){tone='No export. Try Copy Summary.'}
+}
+function openDev(){recBack=page;clearAsk=false;go('dev')}
+function devMenu(){
+ header('HANDLING RECORDER',()=>go(recBack))
+ let n=logbook?.n||0
+ txt(recording?'RECORDING ENABLED':n?'CAPTURE PAUSED':'RECORDER OFF',40,132,26,recording?red:teal)
+ txt((Math.min(n,LIMIT)/120).toFixed(1)+' / 120 S',917,132,26,white,'right')
+ box(40,160,877,5,slate);box(40,160,877*Math.min(1,n/LIMIT),5,gold)
+ txt('Records controls, car physics and frame timing while driving. No video or mic.',40,203,23,white)
+ txt('Tap FLAG after a bad turn. The last two minutes stay in memory until you quit.',40,240,23,gray)
+ button(40,278,422,81,recording?'STOP RECORDING':n?'CONTINUE RECORDING':'START RECORDING',()=>{
+ if(!logbook)newLog();recording=!recording;tone='';trace('START');if(recording)go(recBack==='pause'?'race':recBack)},recording?slate:gold)
+ button(482,278,211,81,'SAVE 30 S',()=>exportLog(),n?teal:slate,24)
+ button(704,278,213,81,'SAVE ALL',()=>exportLog(120),n?teal:slate,24)
+ txt(tone||'Save as TXT to Downloads or copy the last 30 seconds.',40,392,22,gray)
+ button(40,432,251,74,clearAsk?'DELETE?':'CLEAR',()=>{if(!clearAsk){clearAsk=true;return}recording=false;logbook=null;clearAsk=false;tone='Cleared.'},clearAsk?red:slate)
+ button(304,432,349,74,'COPY SUMMARY',copySummary,gold,24)
+ button(666,432,251,74,'BACK',()=>go(recBack),slate)
+}
+
+function go(n){if(recording){trace('PAGE '+n);logbook.lastFrame=0}if(n==='race')fps=null;previousPaint=frames=slowWindows=goodWindows=0;heldFor=lastDir=0;acc=0;page=n;fingers.clear();if(vol)vol.gain.value=lastVolume=0;dirty=true}
 function start(){renderScale=.7;if(gym){townStart(true);return}damage=peak=spinCount=0;resetBody();pos=speed=off=side=steer=drift=penalty=time=sector=hits=flash=0;trails=[];count=3;slide=false;go('race');beep(520)}
 function finish(){
  if(county){arrive();return}
@@ -169,7 +289,7 @@ function finish(){
  let k=st+'-'+id;pb=!save[k]||save[k]>scores[st];if(pb)save[k]=scores[st]
  if(cup&&st===2)save.cup=Math.min(save.cup||Infinity,scores.reduce((a,b)=>a+b,0))
  persist();go('result');beep(986)}
-function note(s){msg=s;flash=1.55}
+function note(s){if(recording)trace(s);msg=s;flash=1.55}
 // SI units. Body +x forward, lateral and yaw positive to the right.
 // Mass, wheelbase, front static load, CG height, front torque split,
 // peak wheel power (kW), effective yaw radius squared, brake bias.
@@ -179,6 +299,70 @@ const chassis=[
  [1400,2.72,.51,.52,0,251,1.33,.62]]
 const surface=[.86,1.13,.55],gearFractions=[0,.295,.45,.616,.798,1]
 let heading=0,yawRate=0,ax=0,gear=1,rpm=1000,shiftTime=0,throttle=0,pedal=0,frontSlip=0,rearSlip=0,frontLoad=.55,damage=0,peak=0,spinCount=0,lockout=0,slipPower=0
+// Track (m), front/rear wheel rates (N/m), damping (Ns/m),
+// roll bar stiffness per axle (Nm/rad), roll radius squared (m²).
+const suspension=[
+ [1.48,28200,20200,2860,2030,11600,8200,.39],
+ [1.56,35200,30200,3340,2980,15200,11700,.43],
+ [1.61,34400,32500,3270,3110,13800,13200,.49]]
+let pitch=0,roll=0,rollRate=0,heave=0,heaveRate=0
+const loads=new Float64Array(4),capacity=new Float64Array(4),tireY=new Float64Array(4)
+
+function resetSprings(){
+ pitch=roll=rollRate=heave=heaveRate=pitchRate=rollG=ax=0
+ const [m,,f]=chassis[id]
+ loads[0]=loads[1]=m*4.905*f
+ loads[2]=loads[3]=m*4.905*(1-f)
+ tireY.fill(0)
+}
+// Positive pitch is nose up. Positive lateral acceleration loads the left wheels.
+// Integrate sprung body modes about the CG. Use spring + damper reactions
+// for tire loads, including the direct part of weight transfer.
+function supportLoads(dt,verticalG,friction){
+ const [m,L,f,h,,,iz]=chassis[id],a=L*(1-f),b=L*f
+ const [t,kf,kr,cf,cr,bf,br,ix]=suspension[id]
+ const k=2*(kf+kr),c=2*(cf+cr)
+ heaveRate+=dt*(9.81*(verticalG-1)-(k*heave+c*heaveRate)/m)
+ heave=clamp(heave+dt*heaveRate,-.12,.12)
+ const total=air?0:m*9.81*clamp(1+(k*heave+c*heaveRate)/(m*9.81),.1,1.65)
+ const kp=2*(kf*a*a+kr*b*b),cp=2*(cf*a*a+cr*b*b)
+ const kfront=.5*t*t*kf+bf,krear=.5*t*t*kr+br
+ const crf=.5*t*t*cf,crr=.5*t*t*cr
+ const mp=kp*pitch+cp*pitchRate
+ const mf=kfront*roll+crf*rollRate,mr=krear*roll+crr*rollRate
+ pitchRate+=dt*(.8*m*h*ax-mp)/(m*iz)
+ rollRate+=dt*(.8*m*h*rollG*9.81-mf-mr)/(m*ix)
+ pitch+=dt*pitchRate;roll+=dt*rollRate
+ const frontN=clamp(f*total-(mp+.2*m*h*ax)/L,0,total)
+ const rearN=total-frontN,direct=.2*m*h*rollG*9.81
+ frontLoad=total?frontN/total:f
+ loads[0]=clamp(frontN*.5+(mf+direct*f)/t,0,frontN)
+ loads[1]=frontN-loads[0]
+ loads[2]=clamp(rearN*.5+(mr+direct*(1-f))/t,0,rearN)
+ loads[3]=rearN-loads[2]
+ for(let j=0;j<4;j++){
+  // Load-sensitive friction, normalized at 3200 N. Return N/kg.
+  const n=loads[j]
+  capacity[j]=friction*n/m*clamp(1+.12*(1-n/3200),.78,1.12)
+ }
+ return total/(m*9.81)
+}
+// Axle torque is shared in proportion to traction. Each contact has
+// its own rolling velocity, combined-force ellipse and relaxation distance.
+function axleForce(j,x,delta,fx,limit,stiffness,scale,dt){
+ const track=suspension[id][0],vy=side+x*yawRate
+ const fraction=clamp(fx/Math.max(limit,1e-6),-1,1)
+ const lateral=1.15*Math.sqrt(1-fraction*fraction)*scale
+ for(let i=j;i<j+2;i++){
+  const vx=Math.max(3.6,speed+(i===j?.5:-.5)*yawRate*track)
+  const slip=delta-Math.atan2(vy,vx)
+  const bound=capacity[i]*lateral
+  const target=bound*Math.tanh(stiffness*slip)
+  const alpha=clamp(vx*dt/.34,.32,1)
+  tireY[i]=clamp(tireY[i]+alpha*(target-tireY[i]),-bound,bound)
+ }
+ return tireY[j]+tireY[j+1]
+}
 let pitchRate=0,rollG=0
 // Tire spin is stored as excess driven-wheel tread speed (m/s). Grip
 // recovers over time when power is removed, independent of body heading.
@@ -228,9 +412,10 @@ function slidingForces(dt,mu,oldYaw,normalLong,normalLat){
  slideLat=normalLat+(sn*accel+cs*cross-normalLat)*mix
 }
 let slideLong=0,slideLat=0
-let powerSlide=0
+let powerSlide=0,cornerTime=0
 function resetBody(){
- clearSlip()
+ cornerTime=0
+ resetSprings();clearSlip()
  pitchRate=rollG=air=vz=compression=slopeZ=rutForce=0;loadZ=1
  heading=yawRate=ax=side=steer=speed=drift=shiftTime=throttle=pedal=frontSlip=rearSlip=lockout=slipPower=0
  gear=1;rpm=1000;frontLoad=chassis[id][2];slide=false;trails=[]
@@ -264,6 +449,7 @@ function touchDrive(gas,brake,hand){
  let shape=[.36,.13,-.25][save.response??1]
  axis*=1-shape*(1-Math.abs(axis))
  }
+ if(recording)requestAxis=axis
  if(!axis&&powerSlide<.12&&!save.raw&&!hand&&!(gym&&reverse)&&speed>4){
  // Unwind with sideslip. Fade correction as rotation stops.
  let beta=Math.atan2(side,speed)
@@ -271,6 +457,7 @@ function touchDrive(gas,brake,hand){
  drive(axis,save.raw?gas:gas*(1-brake),brake,hand)}
 function drive(axis,gas,brake,hand){
  const dt=1/120,r=stages[st],c=cars[id]
+ if(recording&&(count>0||lockout>0))sample(axis,gas,brake,hand)
  if(count>0){let m=Math.ceil(count);count-=dt;if(Math.ceil(count)<m)beep(count<=0?1040:520);return}
  count-=dt;time+=dt;flash-=dt
  if(county&&job&&job.phase){
@@ -288,7 +475,7 @@ function drive(axis,gas,brake,hand){
  if(gym&&reverse){
  speed=clamp(speed+dt*(throttle*5-1-pedal*10-drift*8),0,7)
  yawRate=-Math.tan(steer*.54)*speed/L;side=0
- rpm=950+speed*540;moveTown(dt);return}
+ rpm=950+speed*540;if(recording)sample(axis,gas,brake,hand,steer*.54);moveTown(dt);return}
  if(!save.manual){
  if(rpmFor(gear)>7040&&gear<5)shift(gear+1)
  else if(gear>1&&rpmFor(gear-1)<(pedal>.15?6100:5480))shift(gear-1)}
@@ -297,20 +484,28 @@ function drive(axis,gas,brake,hand){
  const idx=Math.floor(pos),width=r.width[idx],grade=gym?0:r.grade[idx],vertical=gym?0:(r.grade[idx+5]-r.grade[Math.max(0,idx-5)])*.1
  const verge=clamp((Math.abs(off)-width+.9)/1.4,0,1)
  ground(r,idx,dt)
- const mu=Math.max(.0001,loadZ)*1.105*(gym?1.07:surface[st]*r.grip[idx]*clamp(1+vertical*speed*speed/9.81,.62,1.28)*(1-.44*verge))
- frontLoad=clamp(front-ax*height/(9.81*L),.24,.86)
- let F=mu*9.81*frontLoad*(1+.055*clamp(Math.abs(steer)*2,0,1)),R=mu*9.81*(1-frontLoad)
- // Outside tire gains less grip than the unloaded inside tire loses.
- const rollLoss=Math.min(.075,.055*rollG*rollG)
- F*=1-rollLoss*(id===0?1.04:.78)
- R*=1-rollLoss*(id===2?1.15:.9)
+ const friction=1.105*(gym?1.07:surface[st]*r.grip[idx]*(1-.44*verge))
+ const normal=supportLoads(dt,loadZ*clamp(1+vertical*speed*speed/9.81,.62,1.28),friction)
+ const mu=Math.max(.0001,normal*friction)
+ let F=Math.max(.00001,capacity[0]+capacity[1]),R=Math.max(.00001,capacity[2]+capacity[3])
  slipState(dt,hand,brake)
  const spin=powerSlide
  // Active center coupling follows the available load on each axle.
+ // Blend out intervention at parking speeds, in the air and during deliberate slides.
+ if(steer*cornerTime<0)cornerTime=0
+ if(Math.abs(steer)>.55)cornerTime=clamp(cornerTime+steer*dt,-.7,.7)
+ else cornerTime-=clamp(cornerTime,-dt*2,dt*2)
+ const highway=(!gym&&!save.raw&&!air)?smooth(clamp((speed-10)/12,0,1))*(1-spin)*(1-drift)*smooth(clamp((Math.abs(cornerTime)-.42)/.28,0,1)):0
  const share=id===1?clamp(.2*split+.8*frontLoad-.18*spin,.25,.63):split
  let torqueCurve=1-.25*((rpm-5350)/4300)**2
  let driveForce=(shiftTime>0||rpm>7500?0:throttle)*power*1000/mass*torqueCurve/(c[2]*gearFractions[gear]*.72)*(1-.33*damage)
  if(!save.raw){let load=Math.abs(yawRate)*speed/(mu*9.81);driveForce=Math.min(driveForce,Math.min(F/(share||.001),R/(1-share||.001))*clamp(.99-.62*load*load*(1-spin),.21,.99))}
+ if(highway){
+ // Reduce driven tire demand as steering builds. Avoid a power spike
+ // when yaw rate momentarily falls even though the driver still holds lock.
+ const corner=clamp(Math.abs(steer)*1.3,0,1)
+ driveForce=Math.min(driveForce,(F+R)*(.99-.80*corner*highway))
+ }
  let engineBrake=(1-throttle)*(.34+1.33*rpm/7500)*Math.min(1,speed/3)
  let request=driveForce-engineBrake,stop=pedal*11.8
  const brakingBias=clamp(bias+.48*(frontLoad-front),.56,.85)
@@ -329,15 +524,26 @@ function drive(axis,gas,brake,hand){
  frontSlip=angle-Math.atan2(side+a*yawRate,u)
  rearSlip=-Math.atan2(side-b*yawRate,u)
  const slope=[10,15,8][st]
- let fy=Math.sqrt(Math.max(0,F*F-fx*fx))*Math.tanh(slope*(1+.36*demand)*frontSlip)*Math.min(1,speed/2)
- let ry=Math.sqrt(Math.max(0,R*R-rx*rx))*Math.tanh((slope+1.6)*rearSlip)*(1-.91*drift)*(1-spin*(id===0?.67:.12))
+ const bite=clamp(speed/2,0,1)
+ let fy=axleForce(0,a,angle,fx,F,slope*(1.10+.22*demand),bite,dt)
+ let ry=axleForce(2,-b,0,rx,R,slope*1.42,bite*(1-.91*drift)*(1-spin*(id===0?.67:.12)),dt)
  if(air>0)fy=ry=fx=rx=slipPower=0
  let lateral=fy*Math.cos(angle)+fx*Math.sin(angle)+rutForce
- let yawAccel=(a*lateral-b*ry)/inertia-.31*yawRate
+ const halfTrack=suspension[id][0]*.5
+ const differential=halfTrack*((fx*Math.cos(angle)*(capacity[0]-capacity[1])/F-(tireY[0]-tireY[1])*Math.sin(angle))+rx*(capacity[2]-capacity[3])/R)
+ let yawAccel=(a*lateral-b*ry+differential)/inertia-.31*yawRate
  // Optional stability control damps excess yaw using only vehicle state.
  if(!save.raw){
  let beta=Math.atan2(side,u)
- yawAccel+=clamp(8*(beta-clamp(beta,-.075,.075))-1.45*(yawRate-clamp(angle*speed/L,-mu*9.81/u,mu*9.81/u)),-1.6,1.6)*(1-drift)*(1-spin)}
+ let cap=mu*9.81/u
+ let original=clamp(8*(beta-clamp(beta,-.075,.075))-1.45*(yawRate-clamp(angle*speed/L,-cap,cap)),-1.6,1.6)
+ // Target an attainable yaw rate based on available tire force. No route data.
+ let limit=(F+R)*.92/u
+ let desired=limit*Math.tanh(steer*2.1)
+ let excess=beta-clamp(beta,-.07,.07)
+ let correction=clamp(8*(desired-yawRate)+5*excess,-3,3)
+ let blend=highway*smooth(clamp(Math.max(Math.abs(steer)*1.4,Math.abs(beta)*12,Math.abs(yawRate)/(cap+.01))-.12,0,1))
+ yawAccel+=(original*(1-blend)+correction*blend)*(1-drift)*(1-spin)}
  let oldYaw=yawRate
  if(!air)yawRate+=yawAccel*dt
  let drag=.14+.00057*speed*speed+verge*(1.1+speed*.12)
@@ -347,14 +553,13 @@ function drive(axis,gas,brake,hand){
  slidingForces(dt,mu,oldYaw,long,lat)
  long=slideLong;lat=slideLat
  }
- // Damped pitch response transfers load during brake release and throttle pickup.
- pitchRate+=dt*(484*(Math.max(long,-speed/dt)-ax)-32*pitchRate)
- ax+=dt*pitchRate
- rollG+=dt*13*(lat/9.81-rollG)
+ ax=air?0:Math.max(long,-speed/dt)
+ rollG=air?0:lat/9.81
  let old=speed
  speed=Math.max(0,speed+dt*(long-9.81*(grade+slopeZ)+yawRate*side))
  side+=dt*(lat-yawRate*old)
  if(speed<3.6){let damp=1-dt*16*(1-speed/3.6);side*=damp;yawRate*=damp}
+ if(recording)sample(axis,gas,brake,hand,angle,mu,fx,rx,fy,ry,(yawRate-oldYaw)/dt,long,lat)
  if(gym){
  slide=speed>3&&(powerSlide>.25||(drift>.22||Math.abs(rearSlip)>.098||slipPower>.11))
  moveTown(dt);return}
@@ -393,13 +598,13 @@ function car(k,x,y,yaw,z){
  g.save();g.translate(x,y);g.rotate((yaw-step*.065)*.82)
  if(page==='race'&&!(gym&&reverse)){
  if(!gym){
- g.translate(0,compression*6-air*27)
+ g.translate(0,heave*48+compression*4-air*27)
  let scale=1+Math.min(air,.95)*.11
  g.scale(scale,scale)
  }
  // Subtle suspension movement in body coordinates.
- let lean=clamp(rollG,-1.3,1.3),pitch=clamp(ax/9.81,-1.25,1.25)
- let dx=-lean*z*.017,dy=pitch*z*.019
+ let lean=clamp(roll*17,-1.3,1.3),tilt=clamp(pitch*24,-1.25,1.25)
+ let dx=-lean*z*.017,dy=tilt*z*.019
  g.translate(dx*Math.cos(yaw)-dy*Math.sin(yaw),dy*Math.cos(yaw)+dx*Math.sin(yaw))
  }
  sprite(k*35+15+step,0,0,z);g.restore()}
@@ -790,7 +995,8 @@ function draw(){
  resolution()
  dirty=false;zones.length=0
  let r=stages[st],c=cars[id]
- if(page==='dispatch'){countyBoard()
+ if(page==='dev'){devMenu()
+ }else if(page==='dispatch'){countyBoard()
  }else if(page==='brief'){
  header(job.escape?'GETAWAY':job.haul?'COUNTY DELIVERY':'LOCAL DELIVERY',()=>go('race'))
  txt(job.pickup[2]+'    ›    '+job.drop[2],46,151,37,gold,'left',true)
@@ -800,7 +1006,7 @@ function draw(){
  button(36,423,432,84,'RESUME',()=>go('race'),gold)
  button(490,423,432,84,'ABANDON JOB',dispatch)
  }else if(page==='receipt'){
- header(reason,dispatch)
+ header(reason,dispatch);if(logbook)button(540,19,165,58,'DEV',openDev,teal)
  txt(towns[place],42,154,30,gray)
  txt(pay?'+ $'+pay:'NO PAYOUT',38,237,78,pay?gold:red,'left',true)
  txt('WALLET   $'+(save.cash||0)+'      /      '+(save.completed||0)+' COMPLETE',42,318,25,teal)
@@ -814,7 +1020,7 @@ function draw(){
  poly(gold,0,0,490,0,367,540,0,540)
  poly(ink,0,0,483,0,360,540,0,540)
  for(let i=0;i<3;i++){let x=41+i*10;poly(gold,x,43,x+6,21,x+12,21,x+6,43)}
- txt('NORTH MAINE    /    3.0.0',87,33,18,gray)
+ txt('NORTH MAINE    /    3.0.5',87,33,18,gray)
  txt('TIMBERLINE',36,92,82,white,'left',true);txt('RALLY',36,169,94,gold,'left',true)
  car(id,661,253,-.23,372)
  button(552,20,385,71,'COUNTY DRIVE    ›',()=>{id=save.countyCar??id;dispatch()},gold,31)
@@ -828,6 +1034,7 @@ function draw(){
  button(396,454,185,60,'GYMKHANA',()=>choose(false,true),teal,24)
  button(591,454,166,60,save.mute?'SOUND OFF':'SOUND ON',()=>{save.mute=!save.mute;sound();persist()},slate,22)
  button(767,454,170,60,save.low?'LIGHT GFX':'FULL GFX',()=>{save.low=!save.low;persist()},slate,22)
+ button(805,360,132,58,recording?'REC':'DEV',openDev,recording?red:ink,22)
  if(!storage)txt('SAVING UNAVAILABLE',685,34,22,red)
  }else if(page==='garage'){
  header(gym?'GYMKHANA   /   ALDER FALLS':cup?'CHAMPIONSHIP':'TIME TRIAL',home)
@@ -911,6 +1118,7 @@ function draw(){
  if(count>-.7){plate(423,150,114,100,glass);txt(count>0?Math.ceil(count):'GO',480,200,66,teal,'center',true)}
  if(flash>0){plate(335,144,290,52,glass);txt(msg,480,170,24,gold,'center')}
  drivePad()
+ if(recording)button(342,county&&!gym?421:453,119,53,logbook.n-lastFlag<120?'FLAGGED':'FLAG',()=>{lastFlag=logbook.n;trace('FLAG')},red,20)
  if(county)navHud()
  if(!gym)drawRoute(r)
  if(save.fps)txt((fps===null?'--':fps)+' FPS',843,169,21,fps===null?gray:fps>=55?teal:fps>=40?gold:red,'center')
@@ -918,14 +1126,15 @@ function draw(){
  header('PAUSED',()=>go('race'));
  txt((county?towns[place]+'    /    $'+(save.cash||0):gym?'ALDER FALLS    /    BEST '+(save['slide'+id]||0):r[0]+'    /    '+r[1])+'     •     '+Math.round(rpm)+' RPM',36,520,18,gray)
  if(save.fps&&fps!==null)txt('P95  '+p95+' MS   /   '+Math.round(renderScale*100*save.low||100)+'%',356,51,17,teal,'right')
- button(365,23,364,61,'TOUCH CONTROLS',()=>{returnTo='pause';go('touch')},gold)
+ button(364,23,202,61,'CONTROLS',()=>{returnTo='pause';go('touch')},gold)
+ button(579,23,153,61,'DEV',openDev,teal)
  button(36,117,432,82,'RESUME',()=>go('race'),gold)
  button(36,215,432,82,county?(job?'ABANDON JOB':'JOB BOARD'):gym?'RESET TOWN':'RESTART STAGE',county?dispatch:start)
  button(36,313,432,82,gym?'RESPAWN':count>0?'BACK TO COUNTDOWN':'RECOVER   +3 SEC',()=>count>0?go('race'):recover())
  button(36,411,432,82,county?'MAIN MENU':gym?'LEAVE TOWN':'ABANDON EVENT',home,red)
  ;[[gym?'north':'auto',gym?'NORTH UP':'AUTO GAS'],['mute','MUTE'],['low','LIGHT GRAPHICS'],['fps','FPS COUNTER']].forEach(([k,s],j)=>button(490,117+98*j,432,82,s+(save[k]?'   ON':'   OFF'),()=>{save[k]=!save[k];persist();sound()},save[k]?teal:slate))
  }else if(page==='result'){
- header(r[0]);let t=scores[st]
+ header(r[0]);if(logbook)button(755,19,169,58,'DEV',openDev,teal);let t=scores[st]
  txt(t<=r[4]?'GOLD':t<=r[4]*1.11?'SILVER':t<=r[4]*1.25?'BRONZE':'FINISH',38,151,58,gold,'left',true)
  txt(fmt(t),38,223,60);txt('IMPACTS   '+hits+'    /    SPINS   '+spinCount+'    /    PENALTY   +'+penalty+' SEC',38,301,28)
  txt('PEAK   '+displaySpeed(peak)+' '+unit()+'       DAMAGE   '+Math.round(damage*100)+'%',38,264,21,gray);txt(pb?'NEW PERSONAL BEST':'BEST   '+fmt(save[st+'-'+id]),38,360,26,teal)
@@ -973,14 +1182,15 @@ function control(e,p){
  if(name==='brake'&&save.analog)level=clamp((506-p.y)/101,0,1)
  }}
  v.name=name;v.level=level
- if(!prev)fingers.set(e.pointerId,v)}
+ if(!prev)fingers.set(e.pointerId,v)
+ if(recording)trace(prev?'MOVE':'DOWN',e,p)}
 cv.onpointerdown=e=>{e.preventDefault();let old=page;advance(e.timeStamp);if(old!==page)return;sound();cv.setPointerCapture(e.pointerId);let p=locate(e)
- if(typeof p.fn==='function'){p.fn();draw()}else if(page==='race')control(e,p)}
+ if(typeof p.fn==='function'){if(recording&&page==='race')trace('BUTTON',e,p);p.fn();draw()}else if(page==='race')control(e,p)}
 cv.onpointermove=e=>{
  if(!fingers.has(e.pointerId))return
  advance(e.timeStamp)
  if(fingers.has(e.pointerId))control(e,locate(e))}
-cv.onpointercancel=cv.onpointerup=cv.onlostpointercapture=e=>{advance(e.timeStamp);fingers.delete(e.pointerId)}
+cv.onpointercancel=cv.onpointerup=cv.onlostpointercapture=e=>{advance(e.timeStamp);if(recording&&fingers.has(e.pointerId))trace(e.type||'pointerup',e,locate(e));fingers.delete(e.pointerId)}
 
 window.oncontextmenu=e=>e.preventDefault()
 function pause(){fingers.clear();if(page==='race')go('pause');if(vol)vol.gain.value=lastVolume=0}
@@ -1004,6 +1214,7 @@ function advance(t){
  while(acc>=1/120&&page==='race'){acc-=1/120;touchDrive(gas,b,h)}
 }
 function frame(t){
+ if(recording&&page==='race')frameLog(t)
  advance(t)
  if(page==='race'){
  if(vol){
@@ -1231,6 +1442,7 @@ function moveTown(dt){
  speed=Math.max(0,dir*(vx*sin-vy*cos));side=vx*cos+vy*sin
  contact-=dt
  if(county){countyStep(dt,bumped);if(!gym||page!=='race')return}else scoreSlide(dt,bumped)
+ if(recording&&bumped)trace('IMPACT')
  if(bumped){clearSlip();yawRate*=.4;if(contact<=0){contact=.4;beep(102)}}
  for(let cone of cones)if(!cone.down&&(cone.x-tx)**2+(cone.y-ty)**2<2.3)cone.down=true
  if(slide&&powerSlide>.32&&Math.abs(yawRate)>.2&&lastMark<=0){
@@ -1292,7 +1504,7 @@ function townView(){
  button(849,12,96,81,'II',()=>go('pause'),ink,35)
  button(688,12,151,81,reverse?'DRIVE':'REVERSE',()=>{
  if(Math.hypot(speed,side)>1.5){note('STOP TO SHIFT');return}
- clearSlip();reverse=!reverse;gear=1;speed=side=yawRate=ax=pitchRate=rollG=throttle=pedal=0;fingers.clear()},reverse?gold:slate,22)
+ resetSprings();clearSlip();reverse=!reverse;gear=1;speed=side=yawRate=ax=pitchRate=rollG=throttle=pedal=0;fingers.clear()},reverse?gold:slate,22)
 }
 
 requestAnimationFrame(frame)

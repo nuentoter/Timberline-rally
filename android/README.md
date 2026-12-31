@@ -1,10 +1,10 @@
-# Timberline Rally Android 3.0.0
+# Timberline Rally Android 3.0.5
 
 Landscape, offline Android WebView port. Use Android 8 or later with a current Android System WebView. No internet permission. Tap the pause icon for recovery, auto gas, sound and performance settings. Best times use WebView local storage.
 
 Build with Python 3 and cryptography installed. Run python3 pack.py /private/path/test.pem to generate an APK. The file is created if missing. Keep the signing key outside the source tree. This archive omits the signing key, so a self-built APK will require removing the existing test app first, which clears its records.
 
-Run python3 verify.py Timberline-Rally-3.0.0.apk for archive and signature checks. Run node check.cjs with @napi-rs/canvas installed for simulated driving and input checks. The package script emits the Activity DEX and binary manifest directly.
+Run python3 verify.py Timberline-Rally-3.0.5.apk for archive and signature checks. Run node check.cjs with @napi-rs/canvas installed for simulated driving and input checks. The package script emits the Activity DEX and binary manifest directly.
 
 The assets folder is self-contained. The optional sprites.cpp exporter uses the Linux 2.0 sources plus SDL2 to render the atlas. Compile with g++ sprites.cpp -l:libSDL2-2.0.so.0 -o sprites and pipe ./sprites into convert -size 960x4032 -depth 8 bgra:- assets/models.png. Barlow Condensed font license is in assets/OFL.txt.
 
@@ -12,7 +12,7 @@ The assets folder is self-contained. The optional sprites.cpp exporter uses the 
 
 Steering defaults to progressive left and right buttons. Tap to trim, hold to turn more, or slide between them. Gas and brake default to full pressure across each pedal. Pause and select Touch Controls for steering sensitivity, a slider, or vertical analog pedals. Use the E-brake briefly to loosen the rear. Shift with + and − in sequential mode. Traction and stability control are enabled by default. The gear selector and aids are in Driving Setup after selecting a car. The previous version's records remain in their own storage key.
 
-The physics run at 120 Hz. A single-track (bicycle) approximation uses body longitudinal and lateral velocity, yaw rate, front and rear slip angles, a combined grip limit per axle, longitudinal load transfer, a torque curve, five gear ratios and a fixed drive split. Gradient changes acceleration. Vertical road curvature adjusts available grip. This is a simplified model with estimated parameters. No independent suspension, individual wheel speeds, reverse gear or tire temperature. A spin resets the car automatically. Impacts cost engine power for the remainder of that stage. Pause recovery is +3 seconds.
+The 120 Hz model uses four tire contacts with a common sprung body. See the 3.0.5 notes for current parameters and limitations.
 
 The authored plans in assets/game.js specify approach distances, signed corner grades, lengths and exit severity. Positive values mean right. HP indicates a hairpin. The mini-map integrates upcoming curvature for up to 160 m. Surface transitions and changing width affect both rendering and grip. The guide uses estimated apex speeds, not braking instructions.
 
@@ -68,3 +68,27 @@ Follow the arrow to a yellow ring and brake to load. The clock starts when you s
 Getaways start with a four-second head start. Drive through the two marked gates in order and get to the hideout in 75 seconds. A patrol follows your driven path and catches you at close range. Job Info pauses a town job. Abandoning or losing a job pays nothing.
 
 Run node county.cjs for state transitions, markers, payments, failures and map restoration. Run node travel.cjs for eighteen automated road drives with simulated pickup and drop-off. Run node escape.cjs for a complete Alder Falls getaway with steering, throttle and brakes.
+
+## 3.0.2 — Handling recorder
+
+This sideload build continues from Android 3.0.0. Open DEV on the main or pause screen. Start Recording captures driving only, at 120 simulation ticks per second. Flag a problem and pause promptly. Open DEV and Save 30 S or Save All, then choose Downloads. Saving stops recording. Keep the app open until the file is saved. Only the last 14,400 simulation ticks are kept in memory, along with up to 48,000 input and game events and 30,000 frame intervals. Clear removes the in-memory log. Exported files remain where you saved them.
+
+Open Timberline-Replay.html in a desktop browser and choose the TXT or older JSON. Use the flag selector, timeline and speed controls to review the maneuver. This reconstructs vehicle pose and controls. It does not record audio, video, other apps, location or identity. The control comparison is descriptive. Opposite steering and yaw may be normal during countersteering. Force fields are model estimates before the slide blend. Timing includes irregular display intervals while simulated time excludes pauses and limits long gaps. The viewer omits chase traffic, actual tire trails and some HUD information.
+
+Run node recorder.cjs for synthetic capture, flags, exports and rollover. Build the portable viewer with python3 viewer.py. Run node watch.cjs /path/to/report.json for a local rendering smoke test. The Android host adds one annotated document export method, dispatches the system create-document action on the UI thread and writes only the file selected by the user.
+
+## 3.0.3 — Verified text exports
+DEV > Save 30 S exports up to 3,600 ticks. Save All exports the entire available buffer, up to 14,400 ticks. The TXT begins with an overview at five samples per second followed by the full replay JSON. Android reopens the saved document and compares every byte before reporting success. If verification fails try a new name in local Downloads. Copy Summary allows direct pasting of the 30-second overview without file upload. It omits high-rate detail. The in-memory recorder cannot survive app updates or process death. Open the included replay viewer for either TXT or older JSON reports.
+
+## 3.0.4 — Sustained cornering
+With stability assistance enabled on rally stages and connecting roads, sustained large steering inputs progressively reserve more tire grip for cornering and increase yaw damping. The correction depends on speed, tire loads, sideslip and steering. It fades during intentional slides. Gymkhana, town driving and raw handling retain the previous behavior. Compare on Copper Pass in the Lynx RS with traction and stability enabled. Use DEV > Save 30 S for comparable traces.
+
+For the specific Copper Pass 3.0.3 regression capture, run node repeat.cjs assets/game.js /path/to/Timberline-Handling.txt. This optional test requires the original private capture, which is excluded. The 9, 18 and 22 second windows initialize from recorded state. The final run starts at tick zero. Each feeds pre-assistance commands at 120 Hz and recalculates neutral steering assistance. Lines diverge when the vehicle speed or heading changes. The test is an open-loop comparison, not a prediction of human driving.
+
+## 3.0.5 — Tires and suspension
+
+The Finch uses 1030 kg, 62% static front weight, 0.51 m CG height and a 2.44 m wheelbase. The Lynx uses 1285 kg, 55%, 0.49 m and 2.56 m. The Moose uses 1400 kg, 51%, 0.52 m and 2.72 m. These are estimates for fictional vehicles. Longitudinal CG distance behind the front axle equals wheelbase times rear weight fraction. Lateral CG is centered.
+
+Each tire has a vertical load, rolling velocity, slip response and combined braking/drive and cornering limit. Friction varies with normal load. Heave, roll and pitch use spring and damper reactions with separate front and rear roll stiffness. The four contacts share ground elevation input. Wheel rotation and differentials are approximated. Intentional powerslides still blend into a separate assisted model. Reverse uses simplified motion.
+
+Run node suspension.cjs to check load conservation, steady-state transfer, settling, airborne unloading, combined grip and slide detection. DEV records loads in newtons, sprung body angles in radians and heave in meters. Slide time includes grounded motion above 4 m/s with sideslip above 0.116 radians plus deliberate grounded powerslides. The replay comparison also accepts the private 3.0.4 Copper Pass recording with windows at 15 and 21 seconds. New suspension states start at rest in isolated windows.

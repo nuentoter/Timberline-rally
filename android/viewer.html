@@ -1,0 +1,71 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Timberline • Handling replay</title>
+<style>
+@font-face{font-family:Race;src:url(FONTB)}@font-face{font-family:Fast;src:url(FONTI)}
+*{box-sizing:border-box}body{margin:2vw auto;width:min(96%,1100px);background:#0c111c;color:#f7fafb;font:18px Race,sans-serif}
+header,.bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:12px 0}header{justify-content:space-between}h1{font:30px Fast;margin:0}b{color:#dbff4a}section{display:grid;grid-template-columns:3fr 1fr;gap:14px}canvas{width:100%;display:block}aside{background:#172334;padding:14px;display:flex;flex-direction:column;justify-content:space-evenly}
+aside div{display:flex;justify-content:space-between;gap:5px}button,label,select{font:18px Race;padding:9px 14px;background:#253549;color:white;border:0;cursor:pointer}label,#toggle{background:#dbff4a;color:#101822}input[type=range]{width:100%;accent-color:#dbff4a}p{color:#a8c2d5;margin:8px 0}#chart{background:#141f30}#readout{color:#62decb}#clock{margin-left:auto}
+@media(max-width:750px){section{display:block}aside{display:grid;grid-template-columns:1fr 1fr;gap:6px 16px;font-size:16px}}
+</style>
+<header><h1><b>///</b> TIMBERLINE &nbsp; / &nbsp; HANDLING REPLAY</h1><label>OPEN REPORT<input type=file hidden id=pick accept=".txt,.json,text/plain,application/json"></label></header>
+<p id=readout>Select Timberline-Handling.txt. Playback stays on this device.</p>
+<section><canvas width=960 height=540></canvas><aside id=values></aside></section>
+<div class=bar><button id=toggle>PLAY</button><button id=back>−1 S</button><button id=next>+1 S</button><select id=rate><option value=".1">0.1×</option><option value=".25">0.25×</option><option value=".5">0.5×</option><option selected value="1">1×</option></select><select id=flags><option>FLAGS</option></select><span id=clock></span></div>
+<input id=seek type=range min=0 max=0 value=0>
+<canvas id=chart width=1080 height=110></canvas>
+<p><b>Steering request</b> &nbsp; <span style="color:#5fe3d6">Steering rack</span> &nbsp; <span style="color:#ff9779">Yaw rate (±180°/s)</span> &nbsp; • &nbsp; Red ticks mark flags. Upper half turns right.</p>
+<p>Reconstructed from physics samples. Touch rings show recorded contacts. Timing excludes pauses. Scenery, tire effects and traffic may differ.</p>
+<script>
+/*GAME*/
+const el=x=>document.getElementById(x)
+let data=null,cursor=0,playing=false,clockAt=0,scene='',contactIndex=0,contacts=new Map(),lines=[]
+let labels=['Speed','Gear / RPM','Thumb request','Assisted input','Rack','Front wheels','Yaw rate','Front slip','Rear slip','Grip (μ)','Front load','Gas / brake','Frame','Assist']
+for(let label of labels){let d=document.createElement('div'),b=document.createElement('b');d.append(label,b);el('values').append(d);lines.push(b)}
+function openLog(input){
+ const doc=JSON.parse(input.slice(input.indexOf("{")))
+ if(doc.format!=='Timberline handling 1'||doc.fields.join(' ')!==fields.join(' ')||!doc.rows.length||doc.rows.length>LIMIT||!doc.rows.every(r=>r.length===fields.length&&r.every(Number.isFinite)&&cars[r[1]]&&stages[r[2]]&&r[3]>=-1&&r[3]<=2&&r[11]>=0&&r[11]<=stages[r[2]].len))throw Error('Incompatible report')
+ data=doc;playing=false;cursor=0;scene='';contacts.clear();contactIndex=0
+ el('seek').max=data.rows.length-1
+ el('flags').replaceChildren(new Option('FLAGS',''))
+ data.summary.flags.forEach((k,i)=>el('flags').add(new Option('FLAG '+(i+1)+'   '+((k-data.firstTick)/120).toFixed(2)+'s',k-data.firstTick)))
+ view()
+}
+function view(){
+ if(!data)return
+ let n=Math.floor(cursor),row=data.rows[n],o=Object.fromEntries(fields.map((key,i)=>[key,row[i]]))
+ let sceneKey=[o.town,o.stage,o.reversedRoad].join('/')
+ if(scene!==sceneKey){
+ restoreRoad();scene=sceneKey;st=o.stage;gym=o.town>=0;county=!!o.county
+ if(gym){mapId=o.town;obstacles=[];cones=[];paintTown()}
+ else if(o.reversedRoad){trip={road:st,d:1};backRoad(st)}}
+ page='race';zones=[];id=o.car;tx=o.x;ty=o.y;heading=o.heading;camYaw=o.camera;pos=o.pos;off=o.offset;time=o.simTime;speed=o.speed;side=o.lateralSpeed;rpm=o.rpm;gear=o.gear;steer=o.rack;pedal=o.pedal;throttle=o.throttle;save.north=!!(o.flags&16);save.auto=!!(o.flags&4);reverse=!!o.reverse;air=o.air;ax=o.pitchAccel;rollG=o.rollG;drift=o.ebrake
+ if(gym)townView();else{world(pos,off);drawRoute(stages[st])}
+ drivePad()
+ if(contactIndex&&data.events[contactIndex-1][0]>o.tick){contactIndex=0;contacts.clear()}
+ while(contactIndex<data.events.length&&data.events[contactIndex][0]<=o.tick){
+ let e=data.events[contactIndex++]
+ if(e[2]==='DOWN'||e[2]==='MOVE')contacts.set(e[3],e)
+ else if(e[2].startsWith('PAGE'))contacts.clear()
+ else contacts.delete(e[3])}
+ for(let e of contacts.values()){
+ g.beginPath();g.arc(e[4],e[5],24,0,7);g.fillStyle='#ff864477';g.fill();g.strokeStyle=white;g.lineWidth=3;g.stroke()}
+ const pct=x=>Math.round(x*100)+'%',deg=x=>(x*57.29578).toFixed(1)+'°'
+ let vals=[Math.round(Math.hypot(speed,side)*2.23694)+' mph',gear+' / '+Math.round(rpm),pct(o.request),pct(o.axis),pct(steer),deg(o.wheelAngle),deg(o.yawRate)+'/s',deg(o.frontSlip),deg(o.rearSlip),o.grip.toFixed(2),pct(o.frontLoad),pct(throttle)+' / '+pct(pedal),o.frameMs+' ms',o.flags&1?'RAW':'ON']
+ lines.forEach((l,i)=>l.textContent=vals[i])
+ el('readout').textContent=cars[id][0]+'     /     '+(gym?towns[o.town]:stages[st][0])+'     /     TICK '+o.tick+'     /     '+data.summary.flags.length+' FLAGS'
+ el('seek').value=n;el('toggle').textContent=playing?'PAUSE':'PLAY';el('clock').textContent=(n/120).toFixed(2)+' / '+(data.rows.length/120).toFixed(2)+' s'
+ let c=el('chart').getContext('2d');c.clearRect(0,0,1080,110);c.fillStyle='#60758f';c.fillRect(0,55,1080,1);c.fillRect(540,0,1,110)
+ for(let [k,color,scale] of [[18,gold,47],[20,teal,47],[15,'#ff9779',15]]){
+ c.beginPath();c.lineWidth=2;c.strokeStyle=color
+ for(let j=Math.max(0,n-540);j<Math.min(data.rows.length,n+540);j++)c.lineTo(540+j-n,55-data.rows[j][k]*scale)
+ c.stroke()}
+ c.fillStyle=red;for(let f of data.summary.flags)c.fillRect(540+f-o.tick,0,3,110)
+}
+function jump(n){if(!data)return;playing=false;cursor=clamp(n,0,data.rows.length-1);view()}
+el('pick').onchange=async e=>{try{await atlas.decode();openLog(await e.target.files[0].text())}catch{el('readout').textContent='Could not open this report. Choose a Timberline TXT or JSON file.'}}
+el('seek').oninput=e=>jump(+e.target.value)
+el('flags').onchange=e=>{if(e.target.value!=='')jump(+e.target.value)}
+el('back').onclick=()=>jump(cursor-120);el('next').onclick=()=>jump(cursor+120)
+el('toggle').onclick=()=>{if(!data)return;if(cursor>=data.rows.length-1)cursor=0;playing=!playing;clockAt=performance.now();view()}
+function playback(t){if(playing){cursor=clamp(cursor+Math.max(0,t-clockAt)*.12*Number(el('rate').value),0,data.rows.length-1);clockAt=t;if(cursor>=data.rows.length-1)playing=false;view()}requestAnimationFrame(playback)}
+requestAnimationFrame(playback)
+</script>
