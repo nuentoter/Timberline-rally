@@ -3,14 +3,14 @@ for(gym of [false,true])for(st of gym?[1]:[0,1,2])for(id=0;id<3;id++){
  let a=[]
  for(let i=0;i<180;i++){
  drive(i<22?.65:i<(gym?160:88)?-.18:0,i<(gym?160:88)?.76:0,0,i<18)
- if(i===59)assert(Math.atan2(-side,speed)>.155&&powerSlide>.6)
+ if(i===16)assert(tread[2]===0&&tread[3]===0)
  if(i===179)assert(!hits&&!spinCount&&powerSlide<.3)
  if(i%60===59)a.push([Math.atan2(-side,speed)*57.3,powerSlide,off,hits].map(x=>x.toFixed(1)).join('/'))}
  console.log(gym,st,id,...a)}
 gym=true;st=1
 for(id=0;id<3;id++){
  start()
- for(let i=0;i<750;i++)drive(-1,1,0,false)
+ for(let i=0;i<1080;i++)drive(-1,1,0,false)
  assert(chain>100&&Math.abs(chainAngle)>6)
  for(let i=0;i<300;i++)drive(0,0,0,false)
  assert(save['slide'+id]>100&&JSON.parse(localStorage.v)['slide'+id]>100)

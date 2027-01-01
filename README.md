@@ -1,12 +1,12 @@
 # Timberline Rally
 
-## Android 3.0.5 · Tires and suspension
+## Android 3.1.4 · Pedals and rolling shifts
 
-[Download the signed Android APK](Timberline-Rally-3.0.5.apk) · [Build instructions and tests](android/README.md)
+[Download the latest signed APK](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally.apk) · [Version 3.1.4](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally-3.1.4.apk) · [Build instructions and tests](android/README.md)
 
-Version 3.0.5 models load and grip at each tire, with spring and damper response for pitch, roll and vertical movement. Pause and open **DEV** to record handling and export the last 30 seconds. The local replay viewer and tests are in the Android source directory.
+Hold GAS and slide left to add brake. Slide back to release it. Tap the lower E-BRAKE for a rear lock. In town you can select the opposite gear while moving and keep holding GAS through the change.
 
-Choose **County Drive** to start in Alder Falls. Pick a local delivery, a cross-town haul, a getaway or free roam. Drive through the marked north or south exit to travel between Alder Falls, Copper Harbor and Frost Hollow. Each connecting road loads as a separate stage.
+Choose **County Drive** to start in Pine Ridge Valley. Pick a local delivery, a cross-town haul, a getaway or free roam. Drive through the marked north or south exit to travel between Pine Ridge Valley, Copper Harbor and Frost Hollow. Each connecting road loads as a separate stage.
 
 Championship, Time Trial and Gymkhana are still available. The offline Android game, assets, build scripts and driving tests are in [android/](android/). Keep your signing key outside this repository.
 
@@ -17,3 +17,4 @@ Championship, Time Trial and Gymkhana are still available. The offline Android g
 [Linux package](Timberline-Rally-2.0-Linux.zip) · [Original instructions](README.txt)
 
 The original Linux sources and build script remain at the repository root.
+

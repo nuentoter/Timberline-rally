@@ -1,0 +1,67 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pine Ridge Valley • Van Buren</title><style>
+*{box-sizing:border-box}body{font:15px system-ui;margin:0;background:#0c1a1b;color:#f5f5e8}main{max-width:1120px;margin:auto;padding:18px}h1{margin:5px 0;font-size:clamp(30px,5vw,55px);letter-spacing:-.05em}small{font:bold 12px monospace;text-transform:uppercase;letter-spacing:2px;color:#daff62}p,footer{color:#b0c6bc;line-height:1.55;margin:6px 0 14px}nav{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}button,select{background:#294441;border:0;border-radius:6px;font:bold 14px system-ui;color:white;padding:11px 12px;cursor:pointer}select{flex:1;min-width:132px;background:#d9fa75;color:#132f2e}canvas{display:block;width:100%;height:65vh;min-height:380px;touch-action:none;cursor:grab;border-radius:9px}#status{color:#e4f593;font-weight:bold;padding:10px 0}footer{font-size:13px}a{color:#ffd889}</style>
+<main><small>Timberline Rally &nbsp; / &nbsp; Field map 01</small><h1>Pine Ridge Valley</h1>
+<p>Van Buren, Maine • 4.8 × 5.4 km • North up</p>
+<nav><select id="street" aria-label="Find a street"><option value="">Find a street</option></select><button id="center">Downtown</button><button id="full">All</button><button id="minus" aria-label="Zoom out">−</button><button id="plus" aria-label="Zoom in">+</button></nav>
+<canvas id="view"></canvas><div id="status"></div>
+<footer>Drag to pan. Tap a street to highlight it. Gold marks highways, ivory marks local roads and teal marks your selection. Gray buildings are estimated from aerial imagery. The playable connected network excludes two isolated groups of streets shown here. For game reference only.
+<br><a href="https://www.census.gov/geographies/mapping-files/time-series/geo/tiger-line-file.2024.html">U.S. Census Bureau, 2024 TIGER/Line</a> · <a href="https://github.com/microsoft/USBuildingFootprints">Microsoft US Building Footprints</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL 1.0</a></footer></main>
+<script>
+const VB=__SURVEY__,roofs=__ROOFS__
+__RENDER__
+const el=id=>document.getElementById(id),canvas=el('view'),ctx=canvas.getContext('2d'),list=el('street'),roads=VB.roads.concat(VB.detached)
+const names=[...new Set(roads.map(r=>r[0]).filter(Boolean))].sort()
+for(const name of names)list.add(new Option(name,name))
+let x=2950,y=3020,z=1,w,h,down=null,scheduled=false
+function draw(){
+ scheduled=false
+ let ratio=Math.min(2,devicePixelRatio||1)
+ ctx.setTransform(ratio,0,0,ratio,0,0);ctx.fillStyle='#132c29';ctx.fillRect(0,0,w,h)
+ ctx.save();ctx.translate(w/2,h/2);ctx.scale(z,z);ctx.translate(-x,-y)
+ mapBase(ctx,z,true)
+ let length=0,selected=list.value
+ if(selected)for(let [n,,,p] of roads)if(n===selected){
+ lineOn(ctx,p,'#5cf6cb',Math.max(5/z,10))
+ for(let i=1;i<p.length;i++)length+=Math.hypot(p[i][0]-p[i-1][0],p[i][1]-p[i-1][1])}
+ ctx.restore()
+ let labels=[]
+ ctx.font='bold 12px system-ui';ctx.textAlign='center';ctx.lineJoin='round';ctx.lineWidth=4;ctx.strokeStyle='#16302c'
+ for(const s of new Set([selected,'Main St','State St','Bridge St','Champlain St','Park St','Ferry St','Lincoln St','Poplar St','Watermill Rd','Freight Yard Dr','Industrial Dr',...names])){
+ if(!s)continue
+ let best=0,at
+ for(let [n,,,p] of roads)if(n===s){
+ for(let i=1;i<p.length;i++){
+ let a=p[i-1],b=p[i],u=w/2+((a[0]+b[0])/2-x)*z,v=h/2+((a[1]+b[1])/2-y)*z
+ let score=Math.hypot(a[0]-b[0],a[1]-b[1])*z
+ if(score<=best||u<54||u>w-54||v<20||v>h-35||labels.some(([l,m])=>Math.abs(l-u)<110&&Math.abs(m-v)<23))continue
+ at=[u,v];best=score}}
+ if(at&&(s===selected||best>12)){labels.push(at);ctx.fillStyle=s===selected?'#7affd9':'#f5f5e7';ctx.strokeText(s,...at);ctx.fillText(s,...at)}
+ }
+ const metres=[10,20,50,100,200,500,1000,2000].filter(m=>z*m<115).pop()||10
+ ctx.fillStyle='#fff';ctx.fillRect(16,h-14,metres*z,3);ctx.textAlign='left';ctx.fillText(metres+' m',16,h-20)
+ el('status').textContent=selected?selected+'  /  '+(length/1000).toFixed(2)+' km in this map':'81 street names   •   45.98 km connected   •   1,270 building outlines'
+}
+function schedule(){if(!scheduled){scheduled=true;requestAnimationFrame(draw)}}
+function zoom(f){z=Math.max(.05,Math.min(6,z*f));schedule()}
+function fit(l,t,r,b){x=(l+r)/2;y=(t+b)/2;z=Math.min(w/(r-l),h/(b-t),5);schedule()}
+function downtown(){list.value='';fit(2340,2350,3580,3680)}
+function resize(){w=canvas.clientWidth;h=canvas.clientHeight;let ratio=Math.min(2,devicePixelRatio||1);canvas.width=w*ratio;canvas.height=h*ratio;schedule()}
+el('full').onclick=()=>{list.value='';fit(0,0,VB.width,VB.height)}
+el('center').onclick=downtown;el('plus').onclick=()=>zoom(1.6);el('minus').onclick=()=>zoom(1/1.6)
+list.onchange=()=>{
+ if(!list.value)return downtown()
+ let p=roads.filter(a=>a[0]===list.value).flatMap(a=>a[3]),xs=p.map(a=>a[0]),ys=p.map(a=>a[1])
+ fit(Math.min(...xs)-100,Math.min(...ys)-100,Math.max(...xs)+100,Math.max(...ys)+100)}
+canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);down=[e.clientX,e.clientY,x,y]}
+canvas.onpointermove=e=>{if(down){x=down[2]-(e.clientX-down[0])/z;y=down[3]-(e.clientY-down[1])/z;schedule()}}
+canvas.onpointerup=e=>{
+ if(down&&Math.hypot(e.clientX-down[0],e.clientY-down[1])<6){
+ let u=(e.offsetX-w/2)/z+x,v=(e.offsetY-h/2)/z+y,d=22/z;list.value=''
+ for(let [n,,,p] of roads)if(n)for(let i=1;i<p.length;i++){
+ let [a,b]=p[i-1],dx=p[i][0]-a,dy=p[i][1]-b,f=Math.max(0,Math.min(1,((u-a)*dx+(v-b)*dy)/(dx*dx+dy*dy||1)))
+ let dist=Math.hypot(u-a-f*dx,v-b-f*dy);if(dist<d){d=dist;list.value=n}}
+ schedule()}down=null}
+canvas.onpointercancel=()=>down=null
+canvas.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.25:.8)}
+window.onresize=resize;resize();downtown()
+</script></html>

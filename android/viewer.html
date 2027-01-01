@@ -18,26 +18,30 @@ aside div{display:flex;justify-content:space-between;gap:5px}button,label,select
 /*GAME*/
 const el=x=>document.getElementById(x)
 let data=null,cursor=0,playing=false,clockAt=0,scene='',contactIndex=0,contacts=new Map(),lines=[]
-let labels=['Speed','Gear / RPM','Thumb request','Assisted input','Rack','Front wheels','Yaw rate','Front slip','Rear slip','Grip (μ)','Front load','Gas / brake','Frame','Assist']
+let labels=['Speed','Gear / RPM','Thumb request','Assisted input','Rack','Front wheels','Yaw rate','Front slip','Rear slip','Grip (μ)','Front load','Gas / brake','Frame','Assist','Body slip','Roll / pitch','Front L / R (N)','Rear L / R (N)','Handbrake','Front tread (m/s)','Rear tread (m/s)']
 for(let label of labels){let d=document.createElement('div'),b=document.createElement('b');d.append(label,b);el('values').append(d);lines.push(b)}
 function openLog(input){
  const doc=JSON.parse(input.slice(input.indexOf("{")))
- if(doc.format!=='Timberline handling 1'||doc.fields.join(' ')!==fields.join(' ')||!doc.rows.length||doc.rows.length>LIMIT||!doc.rows.every(r=>r.length===fields.length&&r.every(Number.isFinite)&&cars[r[1]]&&stages[r[2]]&&r[3]>=-1&&r[3]<=2&&r[11]>=0&&r[11]<=stages[r[2]].len))throw Error('Incompatible report')
+ if(doc.format!=='Timberline handling 1'||![fields.length,fields.indexOf('treadFL'),fields.indexOf('loadFL_N')].includes(doc.fields.length)||doc.fields.some((v,i)=>v!==fields[i])||!doc.rows.length||doc.rows.length>LIMIT||!doc.rows.every(r=>r.length===doc.fields.length&&r.every(Number.isFinite)&&cars[r[1]]&&stages[r[2]]&&r[3]>=-1&&r[3]<=2&&r[11]>=0&&r[11]<=stages[r[2]].len))throw Error('Incompatible report')
  data=doc;playing=false;cursor=0;scene='';contacts.clear();contactIndex=0
  el('seek').max=data.rows.length-1
  el('flags').replaceChildren(new Option('FLAGS',''))
  data.summary.flags.forEach((k,i)=>el('flags').add(new Option('FLAG '+(i+1)+'   '+((k-data.firstTick)/120).toFixed(2)+'s',k-data.firstTick)))
  view()
 }
+function docValley(){return data.towns?.[0]==='PINE RIDGE VALLEY'}
 function view(){
  if(!data)return
  let n=Math.floor(cursor),row=data.rows[n],o=Object.fromEntries(fields.map((key,i)=>[key,row[i]]))
  let sceneKey=[o.town,o.stage,o.reversedRoad].join('/')
  if(scene!==sceneKey){
  restoreRoad();scene=sceneKey;st=o.stage;gym=o.town>=0;county=!!o.county
- if(gym){mapId=o.town;obstacles=[];cones=[];paintTown()}
+ if(gym){
+ if(o.county&&o.town===0&&docValley()){place=0;loadPlace();valleyLoad()}
+ else{TW=260;TH=232;mapId=o.town;obstacles=[];cones=[];paintTown()}
+ }
  else if(o.reversedRoad){trip={road:st,d:1};backRoad(st)}}
- page='race';zones=[];id=o.car;tx=o.x;ty=o.y;heading=o.heading;camYaw=o.camera;pos=o.pos;off=o.offset;time=o.simTime;speed=o.speed;side=o.lateralSpeed;rpm=o.rpm;gear=o.gear;steer=o.rack;pedal=o.pedal;throttle=o.throttle;save.north=!!(o.flags&16);save.auto=!!(o.flags&4);reverse=!!o.reverse;air=o.air;ax=o.pitchAccel;rollG=o.rollG;drift=o.ebrake
+ page='race';zones=[];id=o.car;tx=o.x;ty=o.y;heading=o.heading;camYaw=o.camera;pos=o.pos;off=o.offset;time=o.simTime;speed=o.speed;side=o.lateralSpeed;rpm=o.rpm;gear=o.gear;steer=o.rack;pedal=o.pedal;throttle=o.throttle;save.north=!!(o.flags&16);save.auto=!!(o.flags&4);reverse=!!o.reverse;air=o.air;ax=o.pitchAccel;rollG=o.rollG;drift=o.ebrake;roll=o.rollRad??0;pitch=o.pitchRad??0;heave=o.heaveM??0
  if(gym)townView();else{world(pos,off);drawRoute(stages[st])}
  drivePad()
  if(contactIndex&&data.events[contactIndex-1][0]>o.tick){contactIndex=0;contacts.clear()}
@@ -49,9 +53,12 @@ function view(){
  for(let e of contacts.values()){
  g.beginPath();g.arc(e[4],e[5],24,0,7);g.fillStyle='#ff864477';g.fill();g.strokeStyle=white;g.lineWidth=3;g.stroke()}
  const pct=x=>Math.round(x*100)+'%',deg=x=>(x*57.29578).toFixed(1)+'°'
- let vals=[Math.round(Math.hypot(speed,side)*2.23694)+' mph',gear+' / '+Math.round(rpm),pct(o.request),pct(o.axis),pct(steer),deg(o.wheelAngle),deg(o.yawRate)+'/s',deg(o.frontSlip),deg(o.rearSlip),o.grip.toFixed(2),pct(o.frontLoad),pct(throttle)+' / '+pct(pedal),o.frameMs+' ms',o.flags&1?'RAW':'ON']
+ let vals=[Math.round(Math.hypot(speed,side)*2.23694)+' mph',gear+' / '+Math.round(rpm),pct(o.request),pct(o.axis),pct(steer),deg(o.wheelAngle),deg(o.yawRate)+'/s',deg(o.frontSlip),deg(o.rearSlip),o.grip.toFixed(2),pct(o.frontLoad),pct(throttle)+' / '+pct(pedal),o.frameMs+' ms',o.flags&1?'RAW':'ON',deg(o.sideslipRad??Math.atan2(side,Math.max(.1,speed))),
+ o.rollRad==null?'—':deg(roll)+' / '+deg(pitch),
+ o.loadFL_N==null?'—':Math.round(o.loadFL_N)+' / '+Math.round(o.loadFR_N),
+ o.loadRL_N==null?'—':Math.round(o.loadRL_N)+' / '+Math.round(o.loadRR_N),pct(o.ebrake),o.treadFL==null?'—':o.treadFL.toFixed(1)+' / '+o.treadFR.toFixed(1),o.treadRL==null?'—':o.treadRL.toFixed(1)+' / '+o.treadRR.toFixed(1)]
  lines.forEach((l,i)=>l.textContent=vals[i])
- el('readout').textContent=cars[id][0]+'     /     '+(gym?towns[o.town]:stages[st][0])+'     /     TICK '+o.tick+'     /     '+data.summary.flags.length+' FLAGS'
+ el('readout').textContent=cars[id][0]+'     /     '+(gym?(!o.county?'ALDER FALLS':data.towns[o.town]):stages[st][0])+'     /     TICK '+o.tick+'     /     '+data.summary.flags.length+' FLAGS'
  el('seek').value=n;el('toggle').textContent=playing?'PAUSE':'PLAY';el('clock').textContent=(n/120).toFixed(2)+' / '+(data.rows.length/120).toFixed(2)+' s'
  let c=el('chart').getContext('2d');c.clearRect(0,0,1080,110);c.fillStyle='#60758f';c.fillRect(0,55,1080,1);c.fillRect(540,0,1,110)
  for(let [k,color,scale] of [[18,gold,47],[20,teal,47],[15,'#ff9779',15]]){

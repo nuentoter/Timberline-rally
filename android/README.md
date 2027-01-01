@@ -1,16 +1,16 @@
-# Timberline Rally Android 3.0.5
+# Timberline Rally Android 3.1.4
 
 Landscape, offline Android WebView port. Use Android 8 or later with a current Android System WebView. No internet permission. Tap the pause icon for recovery, auto gas, sound and performance settings. Best times use WebView local storage.
 
 Build with Python 3 and cryptography installed. Run python3 pack.py /private/path/test.pem to generate an APK. The file is created if missing. Keep the signing key outside the source tree. This archive omits the signing key, so a self-built APK will require removing the existing test app first, which clears its records.
 
-Run python3 verify.py Timberline-Rally-3.0.5.apk for archive and signature checks. Run node check.cjs with @napi-rs/canvas installed for simulated driving and input checks. The package script emits the Activity DEX and binary manifest directly.
+Run python3 verify.py Timberline-Rally-3.1.4.apk for archive and signature checks. Run node check.cjs with @napi-rs/canvas installed for simulated driving and input checks. The package script uses the included classes.dex and emits the binary manifest.
 
 The assets folder is self-contained. The optional sprites.cpp exporter uses the Linux 2.0 sources plus SDL2 to render the atlas. Compile with g++ sprites.cpp -l:libSDL2-2.0.so.0 -o sprites and pipe ./sprites into convert -size 960x4032 -depth 8 bgra:- assets/models.png. Barlow Condensed font license is in assets/OFL.txt.
 
 ## Handling test build
 
-Steering defaults to progressive left and right buttons. Tap to trim, hold to turn more, or slide between them. Gas and brake default to full pressure across each pedal. Pause and select Touch Controls for steering sensitivity, a slider, or vertical analog pedals. Use the E-brake briefly to loosen the rear. Shift with + and − in sequential mode. Traction and stability control are enabled by default. The gear selector and aids are in Driving Setup after selecting a car. The previous version's records remain in their own storage key.
+Steering defaults to progressive left and right buttons. Tap to trim, hold to turn more, or slide between them. Gas and brake default to full pressure across each pedal. Pause and select Touch Controls for steering sensitivity, a slider, or analog braking. Use the E-brake briefly to loosen the rear. Shift with + and − in sequential mode. Traction and stability control are enabled by default. The gear selector and aids are in Driving Setup after selecting a car. The previous version's records remain in their own storage key.
 
 The 120 Hz model uses four tire contacts with a common sprung body. See the 3.0.5 notes for current parameters and limitations.
 
@@ -22,7 +22,7 @@ Run node pilot.cjs to exercise all nine combinations with a simulated driver. Th
 
 ## 2.3 changes
 
-Select Gymkhana on the main menu, pick any car, then choose Free Drive. The town is 260 by 232 metres. There is no course, timer, forced spin recovery, damage or scoring. Auto gas stays off here. Stop before switching between reverse and drive. Use GAS to move in either gear. The pause screen has a north-up camera option, a respawn button and a full reset that restores knocked-over cones. Collision shapes are approximations. Reverse uses a low-speed kinematic model.
+Select Gymkhana on the main menu, pick any car, then choose Free Drive. The town is 260 by 232 metres. There is no course, timer, forced spin recovery, damage or scoring. Auto gas stays off here. Select reverse or drive while moving. The car brakes through the transition. Use GAS to move in either gear. The pause screen has a north-up camera option, a respawn button and a full reset that restores knocked-over cones. Collision shapes are approximations. Reverse uses a kinematic model.
 
 At moderate speed, normal steering buttons now reach full lock in 150 ms. The front axle reserves more grip for turning with traction control on. The slider shares the quicker steering rack. Run node turn.cjs to measure a full-throttle right turn from 16 m/s in third gear. Columns show zero-based stage and car, heading change in degrees after 100, 250, 500 and 800 ms, and final speed in m/s.
 
@@ -41,7 +41,7 @@ Faster steering rack, quicker countersteer, shorter shifts and sharper pedals. A
 Run node response.cjs for isolated tarmac tests (no scenery collisions). Columns are car, seconds to 60 and 100 km/h from rest, minimum front weight fraction on launch, front fraction after 100 ms braking from 20 m/s, time to full steering input in seconds, yaw rate at 300 ms in rad/s and seconds to reverse yaw after countersteering. Run node pilot.cjs for all nine automated stage runs.
 
 ## 2.4.1
-Gentle, Normal and Quick change the ramp on buttons and sensitivity near slider center. All retain the same maximum travel at moderate speed. Assisted release damping works for both inputs. Raw mode removes that damping, brake priority and trail braking assistance. Slide between pedals or steer buttons without losing input in the gaps. The analog pedals reach zero at the bottom.
+Gentle, Normal and Quick change the ramp on buttons and sensitivity near slider center. All retain the same maximum travel at moderate speed. Assisted release damping works for both inputs. Raw mode removes that damping and trail braking assistance. Slide left on GAS to add brake independently.
 
 Run node feel.cjs with an optional earlier game.js path to compare steering at the start of each stage. Each row shows stage, car and four groups of heading at release (degrees), heading after 300 ms and yaw rate then (degrees per second). The tests use full gas at initial speeds of 33, 20, 16 and 12 m/s with holds of 50, 100, 300 and 500 ms respectively.
 
@@ -54,7 +54,7 @@ Speed defaults to MPH. Change it under Pause > Touch Controls > Speed. Distances
 ## 2.6.0
 From low speed in Gymkhana hold GAS and full steering together. North Up in Pause makes the rotation easier to see. For a moving drift turn in, tap E-BRAKE, return to GAS and pulse opposite steering. Ease off to end the slide. Gymkhana awards chains for continuous slip and rotation. Straighten for 0.85 seconds to save the best chain per car. Wall impacts drop unbanked points. Rally remains timed.
 
-The assisted sliding model blends the axle model with grip-limited acceleration along and across the travel direction and a steering-dependent slip target. The slide assist operates even when ordinary stability control is disabled. Excess wheel speed and tire audio are approximations. Run node dynamics.cjs to measure steady-state speed, yaw rate, engine RPM and slip ranges after 3 seconds. Run node donut.cjs for 36 maneuvers, node slide.cjs for countersteer, drift and scoring checks, and node pilot.cjs for full-stage checks.
+Full-lock launches retain steering and yaw damping aids in both control modes. Run node dynamics.cjs to measure steady-state speed, yaw rate, engine RPM and slip ranges after 8 seconds. Run node donut.cjs for 36 maneuvers, node slide.cjs for countersteer, drift and scoring checks, and node pilot.cjs for full-stage checks.
 
 ## 2.7.0
 Tap an arrow to nudge, hold to build lock, or slide horizontally to adjust. A touch directly on the lower steering bar sets proportional input immediately. Release to recenter. Tap or hold GAS for full power. Touch anywhere on the gauge or slide vertically to set proportional throttle. Release to coast. With Auto Gas on, the GAS target reads COAST and releasing restores automatic throttle. The gauge still accepts manual input. Pause > Touch Controls retains response, brake and speed unit settings. Run node check.cjs for two-thumb checks and a sample HUD render.
@@ -92,3 +92,65 @@ The Finch uses 1030 kg, 62% static front weight, 0.51 m CG height and a 2.44 m w
 Each tire has a vertical load, rolling velocity, slip response and combined braking/drive and cornering limit. Friction varies with normal load. Heave, roll and pitch use spring and damper reactions with separate front and rear roll stiffness. The four contacts share ground elevation input. Wheel rotation and differentials are approximated. Intentional powerslides still blend into a separate assisted model. Reverse uses simplified motion.
 
 Run node suspension.cjs to check load conservation, steady-state transfer, settling, airborne unloading, combined grip and slide detection. DEV records loads in newtons, sprung body angles in radians and heave in meters. Slide time includes grounded motion above 4 m/s with sideslip above 0.116 radians plus deliberate grounded powerslides. The replay comparison also accepts the private 3.0.4 Copper Pass recording with windows at 15 and 21 seconds. New suspension states start at rest in isolated windows.
+
+## 3.0.6 — Report export and countersteering
+
+On Android 10 and later, SAVE 30 S and SAVE ALL try a private pending Downloads entry first. The bridge compares the entire file with the original bytes before publishing it. Look in Downloads for the newest Timberline-Handling TXT. The picker is the fallback for older devices or failed direct saves. Copy Summary still works independently. Recording is in memory only. Updating or closing the app can discard an unsaved recording.
+
+The former synthetic DEX export test was retired with the old host. Run node recorder.cjs for export routing. These tests do not exercise an actual Android storage provider. Run node reversal.cjs for a synthetic high-speed countersteer test in both directions. The assisted model now responds to excessive sideslip and rotation after short steering inputs, even before sustained steering assistance activates. Raw mode remains unchanged.
+
+## 3.0.7 — Maintenance and vehicle audit
+
+The Android runtime now precomputes chassis coefficients, reuses trigonometry and skips distant off-screen skid marks. Direction changes clear transmission delay, steering history and tire slip. Holding the brake at rest prevents steering forces from moving a parked vehicle. Town starts clear old stage counters. Invalid saved control presets and town indices fall back to defaults.
+
+The 30-second exporter walks only the requested window. The replay viewer accepts both previous and current field sets and displays body angles and individual tire loads where available. Run python3 viewer.py to regenerate it. Run node watch.cjs with the path to your own report.
+
+Checks performed locally with Node and @napi-rs/canvas
+- node audit.cjs exercised 72,000 randomized steps and parked and reverse cases in all cars.
+- node pilot.cjs and node travel.cjs completed nine stage and eighteen county simulations without collisions or spins.
+- check, response, suspension, dynamics, reversal, donut, slide, terrain, recorder, county, escape, feel and turn scripts completed. Python export_test.py simulated seven provider outcomes.
+- node measure.cjs measures the median of nine synthetic 30-second report preparations from a full two-minute buffer. On the development host 3.0.6 took 205.74 ms and 3.0.7 took 8.55 ms. This excludes text serialization and Android file access.
+- Android device testing, real provider verification and device FPS are outstanding. Linux sources and the optional sprite exporter received syntax checks only.
+
+
+## 3.1.0 — Pine Ridge Valley
+
+Use Pine Ridge Valley / Drive on the title screen for immediate free roam. Tap the minimap to view the whole area or zoom to your car. In free roam tap a road on the map to mark a reachable waypoint. Tap Back to resume. The route line follows road geometry and the distance display is straight-line distance. Use Jobs to accept missions. The north gate on Main and south gate on State connect to the existing rally stages. Gymkhana retains the practice course.
+
+Read geo/README.md for source links, ODbL attribution, projection and limitations. The road network comes directly from Census geometry. Microsoft building outlines have separate attribution. The 96 m tiles use a 16-tile cache. Stationary throttle donuts in the practice area keep the original assist. County driving uses the handbrake to initiate deliberate slides.
+
+Run node valleytest.cjs for centerline, navigation, cache and gate checks. Run node escape.cjs to drive a delivery and an escape in all three vehicles. Run node geo/atlas-test.cjs to exercise street search. Run python3 viewer.py for the companion viewer. Testing used simulated control inputs and a desktop canvas implementation. Android device frame rate and handling remain to be tested.
+
+## 3.1.1 — Android launch recovery
+
+Rally.java replaces the manually assembled launcher. The compiled classes.dex is included. To recompile use Java 21 and set TOOLS to a directory containing ecj.jar (Eclipse ECJ 3.38.0), api30.jar (Android SDK platform 30 android.jar) and r8.jar (8.3.37). Run sh compile.sh then python3 pack.py /private/path/test.pem. The package builder separates the Valley arrays from the startup script. Desktop source tests and viewer.py use the combined game.js.
+
+Extract the built APK to a temporary directory. Run CHROME=/path/to/chromium node launch-test.cjs /temporary/directory/assets/index.html with Playwright installed. This checks the packaged assets using Chromium, including first frame, deferred map entry and restored local storage. It does not run Android native code. Native WebView recovery, storage and performance still need phone tests.
+
+On startup failure the recovery panel offers compatibility mode (software WebView rendering, light graphics and audio muted), retry and copy error. If a launch terminates while starting, reopen to reach recovery. Successful compatibility mode persists. An abrupt native crash before the activity starts may bypass this panel.
+
+## 3.1.2 — Wheel speeds and handbrake
+
+Forward driving now integrates four tire tread speeds in m/s. Rear handbrake torque can stop each rear wheel independently. Locked tire friction opposes motion at that contact. The previous steering-based slide angle target has been removed. Reverse still uses a simplified model.
+
+Hold full steering and gas from low speed on clear ground in town or practice. Finch uses assisted rear brake drag to pivot, Lynx biases torque rearward, and Moose drives the rear wheels. For a moving slide, turn and tap the handbrake, then release and unwind steering. Surface, approach speed and duration affect rotation.
+
+Dev reports now include treadFL, treadFR, treadRL and treadRR. The copied summary includes handbrake percentage. Generate the standalone viewer with python3 viewer.py. The viewer accepts the preceding report layouts too.
+
+Run node recovery.cjs for 0.20 and 0.33 second handbrake applications at 14 m/s, then countersteering and release. Run node valleyspin.cjs for sustained rotation on the county map. For approximate input replay of a Lynx county report run node replaycounty.cjs assets/game.js report.txt [startTick]. The optional starting tick seeds vehicle state from a recording. Unlogged state is initialized from defaults. A different trajectory can lead to collisions when old inputs are replayed.
+
+## 3.1.3 — High-speed slide recovery
+
+Steering travel now depends on total ground speed. At 6 to 13 m/s lateral velocity, the contact model progressively blends into sliding friction along the relative velocity at each wheel. Additional rotational damping and reduced stability feedback limit rebound. Chassis inertia values are unchanged. Corrected load transfer when the body moves backwards during a spin.
+
+Run node skid.cjs to check both directions across three cars with stability control on and off. Run node snap.cjs assets/game.js /path/to/the-recording.txt --verify with the original 23.09 second 3.1.2 Lynx report. The test restores state at 10.8 seconds and replays recorded axes and pedals through 16.11 seconds. Suspension and individual lateral forces are approximated. The private recording is excluded.
+
+## 3.1.4 — Combined pedals and direction changes
+
+Tap GAS and slide left about one button width to add full service brake. Slide right to release brake. Use the vertical gauge for partial throttle. The upper BRAKE area works by itself, with horizontal travel in Analog mode. E-BRAKE now occupies the lower button and catches the rear tires earlier. The initial contact determines which pedal owns a drag.
+
+For a brake stand in Drive, hold both pedals above 88% at walking speed or slower. The launch assist holds the chassis while spinning the front tires on Finch or rear tires on Moose and Lynx. The AWD Lynx simulates an open front coupling during this maneuver. This is a gameplay assist, including in raw mode.
+
+In towns tap the gear selector while moving to brake automatically into the other direction. Keep GAS held to launch or tap the selector again while the change is pending to cancel. Reverse tops out at 15 m/s.
+
+Run node pedals.cjs for pedal overlap, burnout, launch, gear selection and rear lock. Run node ebrake.cjs assets/game.js /path/to/recording.txt --verify with the original 28.57 second Lynx report. Private recordings and signing keys are excluded.

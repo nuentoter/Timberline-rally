@@ -30,3 +30,9 @@ for(let n of [30,120]){
  assert(file.includes('yawDegPerSec')&&file.includes('TIMBERLINE REPLAY'))
  console.log(n,'seconds TXT',Buffer.byteLength(file))}
 go("dev");shot("saved")
+let savedText='',pickerCalls=0
+window.Timberline={saveDownloads(s){savedText=s;return true},saveReport(){pickerCalls++}}
+exportLog(30);assert(savedText.includes('TIMBERLINE REPLAY')&&tone.includes('Verified')&&pickerCalls===0)
+window.Timberline.saveDownloads=()=>false;exportLog(30);assert(pickerCalls===1&&!tone.includes('Verified'))
+window.Timberline.saveDownloads=()=>{throw Error('unsupported')};exportLog(30);assert(pickerCalls===2)
+console.log('Downloads and picker fallback routing passed')

@@ -17,7 +17,7 @@ for(id=0;id<3;id++){
  air=.1;supportLoads(1/120,0,1);assert(loads.every(n=>n===0))
  resetBody();speed=24;side=5;supportLoads(1/120,1,1)
  const cap=capacity[0]+capacity[1]
- const lateral=axleForce(0,L*(1-f),0,.8*cap,cap,16,1,1/120)
+ const lateral=contactForce(0,L*(1-f),0,.8*cap,cap,16,1,1/120,0)
  assert(lateral<0&&Math.abs(lateral)<=cap*1.15*.6+1e-6)
  console.log(cars[id][0],'static loads, pitch, roll, settling, flight and combined slip passed')
 }
