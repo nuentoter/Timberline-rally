@@ -219,7 +219,7 @@ function assemble(seconds=120){
  if(isSliding(row))sliding++
  if(row[18]*row[15]<-.08)opposed++}
  let timings=frames.map(f=>f[2]).filter(x=>x>0).sort((a,b)=>a-b)
- return {format:'Timberline handling 1',version:'3.1.7',hz:120,firstTick:first,totalTicks:l.n,
+ return {format:'Timberline handling 1',version:'3.1.8',hz:120,firstTick:first,totalTicks:l.n,
  chassisSI:chassis.map(([mass,wheelbase,frontFraction,cgHeight],j)=>({mass,wheelbase,frontFraction,cgHeight,track:suspension[j][0]})),created:new Date().toISOString(),cars:cars.map(c=>c[0]),stages:stages.map(r=>r[0]),towns,
  viewport:[window.innerWidth,window.innerHeight,window.devicePixelRatio],
  summary:{seconds:rows.length/120,peakForwardMps:peak,slideSeconds:sliding/120,opposedInputYawSeconds:opposed/120,frameP95ms:timings[Math.floor(.95*timings.length)]||0,framesOver34ms:timings.filter(x=>x>34).length,flags:events.filter(e=>e[2]==='FLAG').map(e=>e[0])},
@@ -362,10 +362,10 @@ let pitchRate=0,rollG=0
 // Reflected wheel mass = polar inertia / rolling radius squared.
 const tread=new Float64Array(4),tireX=new Float64Array(4)
 const wheelMass=[10.6,12.7,14.8]
-let changing=false,burnout=false
+let changing=false,burnout=false,exitWindow=0,exitGrip=0
 let primed=false,wheelExcess=0,powerSlide=0,cornerTime=0,spinHold=0,breakaway=0
 function clearSlip(){
- burnout=false;primed=false;tread.fill(0);tireX.fill(0)
+ exitWindow=exitGrip=0;burnout=false;primed=false;tread.fill(0);tireX.fill(0)
  powerSlide=wheelExcess=spinHold=breakaway=0
 }
 function slipState(dt,hand,brake){
@@ -541,7 +541,19 @@ function drive(axis,gas,brake,hand){
  const normal=supportLoads(dt,loadZ*clamp(1+vertical*speed*speed/9.81,.62,1.28),friction)
  const mu=Math.max(.0001,normal*friction)
  let F=Math.max(.00001,capacity[0]+capacity[1]),R=Math.max(.00001,capacity[2]+capacity[3])
- const spin=slipState(dt,hand,brake)
+ // Assisted power pickup after a handbrake slide. Leave donuts, raw
+ // handling, intentional braking and airborne motion alone.
+ if(hand||air||save.raw||pedal>.3){
+  exitWindow=hand&&!save.raw&&!air&&Math.hypot(speed,side)>3?2:0
+  exitGrip=0
+ }else{
+  exitWindow=Math.max(0,exitWindow-dt)
+  const bite=smooth(clamp((throttle-.16)/.74,0,1))*smooth(clamp(exitWindow/.45,0,1))
+  exitGrip+=clamp(bite-exitGrip,-dt*10,dt*6)
+ }
+ const pull=exitGrip*(1-drift)*smooth(clamp((speed-2)/6,0,1))*
+  smooth(clamp((Math.abs(side)-.06*speed)/4,0,1))*clamp(friction,0,1)
+ const spin=slipState(dt,hand,brake)*(1-pull)
  const scrub=lateralScrub(side)
  // Active center coupling follows the available load on each axle.
  // Blend out intervention at parking speeds, in the air and during deliberate slides.
@@ -604,12 +616,12 @@ function drive(axis,gas,brake,hand){
  if(!save.raw){
  let beta=Math.atan2(side,u)
  let cap=mu*9.81/u
- let original=clamp(8*(1-.7*scrub)*(beta-clamp(beta,-.075,.075))-1.45*(yawRate-clamp(angle*speed/L,-cap,cap)),-1.6,1.6)
+ let original=clamp(8*(1-pull)*(1-.7*scrub)*(beta-clamp(beta,-.075,.075))-1.45*(yawRate-clamp(angle*speed/L,-cap,cap)),-1.6,1.6)
  // Target an attainable yaw rate based on available tire force. No route data.
  let limit=(F+R)*.92/u
  let desired=limit*Math.tanh(steer*2.1)
  let excess=beta-clamp(beta,-.07,.07)
- let correction=clamp(8*(desired-yawRate)+5*(1-.7*scrub)*excess,-3,3)
+ let correction=clamp(8*(desired-yawRate)+5*(1-pull)*(1-.7*scrub)*excess,-3,3)
  // Stabilize unintended high-speed rotation during lift or reversal.
  // A brief steering tap never arms the sustained-turn timer.
  const highSpeed=smooth(clamp((speed-20)/12,0,1))
@@ -618,11 +630,18 @@ function drive(axis,gas,brake,hand){
   highSpeed*smooth(clamp((Math.abs(yawRate)-cap*.84)/.32,0,1)))
  let blend=Math.max(highway,recovery)*smooth(clamp(Math.max(Math.abs(steer)*1.4,Math.abs(beta)*12,Math.abs(yawRate)/(cap+.01))-.12,0,1))
  yawAccel+=(original*(1-blend)+correction*blend)*(1-drift)*(1-spin)}
+ // Settle rotation during a powered rollback without forcing a heading.
+ if(speed<0)yawAccel-=exitGrip*(1-drift)*yawRate*3.5
  let oldYaw=yawRate
  if(!air)yawRate+=yawAccel*dt
  let drag=(inValley()&&roadGap>7?Math.min(6,speed*.21):0)+.14+.00057*speed*speed+verge*(1.1+speed*.12)
  let long=fx*ca-fy*sa+rx-(speed<0?-1:1)*Math.abs(drag)
  let lat=lateral+ry
+ // While still rolling backwards, use remaining brake grip to arrest rollback.
+ if(speed<0&&exitGrip>0&&!air){
+  const arrest=Math.min(-speed/dt,Math.sqrt(Math.max(0,(F+R)**2-lat*lat)))
+  long+=Math.max(0,arrest-long)*exitGrip*(1-drift)
+ }
  ax=air?0:(speed<0?long:Math.max(long,-speed/dt))
  rollG=air?0:lat/9.81
  let old=speed
@@ -631,6 +650,15 @@ function drive(axis,gas,brake,hand){
  const da=yawRate*dt,cs=Math.cos(da),sn=Math.sin(da)
  speed=forward*cs+across*sn
  side=across*cs-forward*sn
+ // Rotate the momentum vector toward the nose without adding kinetic
+ // energy. The existing tire solver retains control of heading and yaw.
+ if(pull>0&&speed>0){
+  const slip=Math.atan2(side,speed)
+  const turn=clamp(slip*3,-1.03,1.03)*pull*dt
+  const c=Math.cos(turn),s=Math.sin(turn),v=speed
+  speed=v*c+side*s
+  side=side*c-v*s
+ }
  const rollingSpeed=Math.hypot(speed,side)
  if(!gym||rollingSpeed<1.2&&old>=0)speed=Math.max(0,speed)
  if(rollingSpeed<3.6){let damp=1-dt*16*(1-rollingSpeed/3.6);side*=damp;yawRate*=damp}
@@ -1149,7 +1177,7 @@ function draw(){
  poly(gold,0,0,490,0,367,540,0,540)
  poly(ink,0,0,483,0,360,540,0,540)
  for(let i=0;i<3;i++){let x=41+i*10;poly(gold,x,43,x+6,21,x+12,21,x+6,43)}
- txt('NORTH MAINE    /    3.1.7',87,33,18,gray)
+ txt('NORTH MAINE    /    3.1.8',87,33,18,gray)
  txt('TIMBERLINE',36,92,82,white,'left',true);txt('RALLY',36,169,94,gold,'left',true)
  car(id,661,253,-.23,372)
  button(552,106,385,60,'PINE RIDGE VALLEY   /   DRIVE',()=>enterCounty(true),teal,23)
@@ -1169,7 +1197,7 @@ function draw(){
  if(!storage)txt('SAVING UNAVAILABLE',685,34,22,red)
  }else if(page==='updates'){
  header('GAME UPDATES',()=>go('menu'))
- txt('ANDROID   /   INSTALLED  3.1.7',42,148,23,teal)
+ txt('ANDROID   /   INSTALLED  3.1.8',42,148,23,teal)
  txt(updateText,42,213,33,white)
  txt('Updates come from the Timberline GitHub repository.',42,284,24,gray)
  txt('Android will ask before installing. You can keep playing offline.',42,320,24,gray)
@@ -1322,7 +1350,7 @@ function control(e,p){
  if(name==='gas'){
   if(!prior){v.x=p.x;v.y=p.y;v.gauge=p.x>=881}
   const dx=v.x-p.x
-  v.brake=clamp((dx-12)/85,0,1)
+  v.brake=clamp((dx-36)/61,0,1)
   if(!v.gauge&&Math.abs(p.y-v.y)>10&&Math.abs(p.y-v.y)>Math.abs(dx)*.5)v.gauge=true
   if(p.x>=881&&dx<0)v.gauge=true
   if(v.gauge)level=clamp((493-p.y)/170,0,1)

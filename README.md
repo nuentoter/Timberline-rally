@@ -1,10 +1,10 @@
 # Timberline Rally
 
-## Android 3.1.7 · Angled camera and 180° turns
+## Android 3.1.8 · Handbrake exits
 
-[Download the latest signed APK](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally.apk) · [Version 3.1.7](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally-3.1.7.apk) · [Build instructions and tests](android/README.md)
+[Download the latest signed APK](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally.apk) · [Version 3.1.8](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally-3.1.8.apk) · [Build instructions and tests](android/README.md)
 
-Version 3.1.7 adds 180° handbrake turns, an angled camera and raised buildings in town. Cycle cameras from the pause menu.
+With traction and stability enabled, apply throttle after releasing the handbrake to pull the car toward its new heading. The GAS pad also allows more thumb movement before braking.
 
 Open **Updates** on the main menu to check for new builds, download a verified APK and start the Android installer. Gameplay stays offline. Install manually if you are on 3.1.4 or earlier.
 

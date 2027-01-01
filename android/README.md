@@ -1,10 +1,10 @@
-# Timberline Rally Android 3.1.7
+# Timberline Rally Android 3.1.8
 
 Landscape, offline Android WebView port. Use Android 8 or later with a current Android System WebView. The native updater contacts GitHub on demand. Gameplay and the WebView remain offline. Tap the pause icon for recovery, auto gas, sound and performance settings. Best times use WebView local storage.
 
 Build with Python 3 and cryptography installed. Run python3 pack.py /private/path/test.pem to generate an APK. The file is created if missing. Keep the signing key outside the source tree. This archive omits the signing key, so a self-built APK will require removing the existing test app first, which clears its records.
 
-Run python3 verify.py Timberline-Rally-3.1.7.apk for archive and signature checks. Run node check.cjs with @napi-rs/canvas installed for simulated driving and input checks. The package script uses the included classes.dex and emits the binary manifest.
+Run python3 verify.py Timberline-Rally-3.1.8.apk for archive and signature checks. Run node check.cjs with @napi-rs/canvas installed for simulated driving and input checks. The package script uses the included classes.dex and emits the binary manifest.
 
 The assets folder is self-contained. The optional sprites.cpp exporter uses the Linux 2.0 sources plus SDL2 to render the atlas. Compile with g++ sprites.cpp -l:libSDL2-2.0.so.0 -o sprites and pipe ./sprites into convert -size 960x4032 -depth 8 bgra:- assets/models.png. Barlow Condensed font license is in assets/OFL.txt.
 
@@ -176,3 +176,9 @@ In Gymkhana, enter at 17 m/s (38 mph), lift the throttle and hold full steering 
 In town use Pause > Camera to cycle Angled, Follow and North Up. The default Angled camera uses an orthographic projection roughly 42 degrees off vertical. Existing North Up preferences are retained. Raised buildings use extruded map footprints with estimated heights and illustrative facades. Nearby geometry is cached and culled. Ground collisions use the same map polygons. Recorder bit 512 identifies Angled.
 
 Run node rotation.cjs for left and right turns across the three cars, with the handbrake held or released. Run node valleytest.cjs for navigation, camera switching and building visibility.
+
+## 3.1.8 — Power out of handbrake turns
+
+With traction and stability on, release the handbrake and feed in throttle. A two-second recovery window lets applied throttle redirect sliding momentum toward the vehicle heading. It fades with slip and time, and it does not add speed through the direction correction. It also uses remaining tire grip to arrest backward roll after a pivot. This is an optional driving assist. Raw handling keeps unassisted slides. The GAS pad now requires 36 horizontal design units of left travel before adding brake. Full brake remains at 97 units.
+
+Run node pickup.cjs for a reconstruction of the 114 mph turn, both directions and all cars on uniform pavement without barriers. The test approximates steering and pedal timing from the 5 Hz overview. It checks sideslip after one second of throttle and tests forward acceleration after a 38 mph pivot. Run node pedals.cjs for small thumb movements, intentional brake overlap and burnouts.

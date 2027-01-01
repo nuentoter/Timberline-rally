@@ -2,7 +2,10 @@ gym=true;st=1
 function point(x,y){control({pointerId:2},{x,y})}
 function run(n){for(let i=0;i<n;i++)touchDrive(input('gas'),input('brake'),held('hand'))}
 for(id=0;id<3;id++){
- start();point(840,410);point(731,415)
+ start();point(840,410);point(807,413)
+ assert(input("gas")===1&&input("brake")===0)
+ point(775,413);assert(input("brake")>.4&&input("brake")<.55)
+ point(731,415)
  assert(input('gas')===1&&input('brake')===1&&!held('hand'))
  run(300)
  console.log(id,'burnout',tx,ty,...tread,rpm,smoke.length)
