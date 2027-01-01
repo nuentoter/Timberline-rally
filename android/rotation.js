@@ -8,7 +8,7 @@ for(id=0;id<3;id++)for(let dir of [-1,1]){
   peak=Math.max(peak,dir*yawRate)
   view=Math.max(view,dir*(heading-camYaw))
  }
- assert(!hits&&lock>=149&&dir*heading>2.45&&dir*heading<3.1&&view>1.15&&view<2.3)
+ assert(!hits&&lock>=149&&Math.abs(dir*heading-Math.PI)<.07&&Math.hypot(speed,side)<.15&&view>1.15&&view<2.3)
  if(id===1&&dir===1){draw();fs.writeFileSync("/tmp/rot317.png",canvas.toBuffer("image/png"))}
  for(let i=0;i<210;i++)drive(0,0,0,false)
  assert(Math.abs(heading*dir-Math.PI)<.07&&Math.abs(yawRate)<.15&&!hits)

@@ -1,10 +1,10 @@
 # Timberline Rally
 
-## Android 3.2.1 · Wider chase view
+## Android 3.2.2 · Shorter e-brake slides
 
-[Download the latest signed APK](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally.apk) · [Version 3.2.1](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally-3.2.1.apk) · [Build instructions and tests](android/README.md)
+[Download the latest signed APK](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally.apk) · [Version 3.2.2](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally-3.2.2.apk) · [Build instructions and tests](android/README.md)
 
-The chase camera is 20% farther back across all driving modes. Camera pitch, controls and handling are unchanged from 3.2.0.
+Holding the e-brake cuts stopping distance by roughly half on flat tarmac. The wider chase view and normal driving controls are unchanged.
 
 Open **Updates** on the main menu to check for new builds, download a verified APK and start the Android installer. Gameplay stays offline. Install manually if you are on 3.1.4 or earlier.
 

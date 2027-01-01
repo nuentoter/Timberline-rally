@@ -220,7 +220,7 @@ function assemble(seconds=120){
  if(isSliding(row))sliding++
  if(row[18]*row[15]<-.08)opposed++}
  let timings=frames.map(f=>f[2]).filter(x=>x>0).sort((a,b)=>a-b)
- return {format:'Timberline handling 1',version:'3.2.1',hz:120,firstTick:first,totalTicks:l.n,
+ return {format:'Timberline handling 1',version:'3.2.2',hz:120,firstTick:first,totalTicks:l.n,
  chassisSI:chassis.map(([mass,wheelbase,frontFraction,cgHeight],j)=>({mass,wheelbase,frontFraction,cgHeight,track:suspension[j][0]})),created:new Date().toISOString(),cars:cars.map(c=>c[0]),stages:stages.map(r=>r[0]),towns,
  viewport:[window.innerWidth,window.innerHeight,window.devicePixelRatio],
  summary:{seconds:rows.length/120,peakForwardMps:peak,slideSeconds:sliding/120,opposedInputYawSeconds:opposed/120,frameP95ms:timings[Math.floor(.95*timings.length)]||0,framesOver34ms:timings.filter(x=>x>34).length,flags:events.filter(e=>e[2]==='FLAG').map(e=>e[0])},
@@ -513,7 +513,7 @@ function drive(axis,gas,brake,hand){
   return
  }
  if(gym&&reverse){
- speed=clamp(speed+dt*(throttle*8.4-1-pedal*12-drift*24),0,15)
+ speed=clamp(speed+dt*(throttle*8.4-1-pedal*12-drift*(hand?48:24)),0,15)
  yawRate=-Math.tan(steer*.54)*speed/L;side=0
  tread.fill(-speed);primed=false;rpm=950+speed*420;if(recording)sample(axis,gas,brake,hand,steer*.54);moveTown(dt);return}
  // Brake stand. Hold the non-driven axle and spin the driven pair.
@@ -644,6 +644,15 @@ function drive(axis,gas,brake,hand){
  yawAccel+=(original*(1-blend)+correction*blend)*(1-drift)*(1-spin)}
  // Settle rotation during a powered rollback without forcing a heading.
  if(speed<0)yawAccel-=exitGrip*(1-drift)*yawRate*3.5
+ const boost=hand&&!air?locked:0
+ const vBrake=boost?Math.hypot(speed,side):0
+ // Keep the pivot possible within the shorter slide. Fade with speed
+ // and rollback, leaving normal steering and light taps alone.
+ if(boost&&Math.abs(steer)>.8&&vBrake<32){
+  const pivotGain=smooth((Math.abs(steer)-.8)/.2)*smooth(clamp((32-vBrake)/14,0,1))
+  const leading=clamp((speed+.45*vBrake)/Math.max(3,vBrake),0,1)
+  yawAccel+=boost*pivotGain*((yawAccel*steer>0?2.8:1.5)*yawAccel+steer*10*leading)
+ }
  let oldYaw=yawRate
  if(!air)yawRate+=yawAccel*dt
  let drag=(inValley()&&roadGap>7?Math.min(6,speed*.21):0)+.14+.00057*speed*speed+verge*(1.1+speed*.12)
@@ -656,6 +665,12 @@ function drive(axis,gas,brake,hand){
  }
  ax=air?0:(speed<0?long:Math.max(long,-speed/dt))
  rollG=air?0:lat/9.81
+ // Additional scrub opposes travel, including sideways and backward motion.
+ if(boost&&vBrake>0){
+  const decel=Math.max(0,-(long*speed+lat*side)/vBrake)
+  const gain=boost*Math.min(Math.max(0,vBrake/dt-decel),decel*(1.04+.12*Math.abs(steer)))/vBrake
+  long-=gain*speed;lat-=gain*side
+ }
  let old=speed
  // Rotate body-frame velocity without deleting momentum at 90 degrees.
  const forward=speed+dt*(long-9.81*(grade+slopeZ)),across=side+dt*lat
@@ -1196,7 +1211,7 @@ function draw(){
  poly(gold,0,0,490,0,367,540,0,540)
  poly(ink,0,0,483,0,360,540,0,540)
  for(let i=0;i<3;i++){let x=41+i*10;poly(gold,x,43,x+6,21,x+12,21,x+6,43)}
- txt('NORTH MAINE    /    3.2.1',87,33,18,gray)
+ txt('NORTH MAINE    /    3.2.2',87,33,18,gray)
  txt('TIMBERLINE',36,92,82,white,'left',true);txt('RALLY',36,169,94,gold,'left',true)
  car(id,661,253,-.23,372)
  button(552,106,385,60,'PINE RIDGE VALLEY   /   DRIVE',()=>enterCounty(true),teal,23)
@@ -1216,7 +1231,7 @@ function draw(){
  if(!storage)txt('SAVING UNAVAILABLE',685,34,22,red)
  }else if(page==='updates'){
  header('GAME UPDATES',()=>go('menu'))
- txt('ANDROID   /   INSTALLED  3.2.1',42,148,23,teal)
+ txt('ANDROID   /   INSTALLED  3.2.2',42,148,23,teal)
  txt(updateText,42,213,33,white)
  txt('Updates come from the Timberline GitHub repository.',42,284,24,gray)
  txt('Android will ask before installing. You can keep playing offline.',42,320,24,gray)

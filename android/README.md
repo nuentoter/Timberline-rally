@@ -1,10 +1,10 @@
-# Timberline Rally Android 3.2.1
+# Timberline Rally Android 3.2.2
 
 Landscape, offline Android WebView port. Use Android 8 or later with a current Android System WebView. The native updater contacts GitHub on demand. Gameplay and the WebView remain offline. Tap the pause icon for recovery, auto gas, sound and performance settings. Best times use WebView local storage.
 
 Build with Python 3 and cryptography installed. Run python3 pack.py /private/path/test.pem to generate an APK. The file is created if missing. Keep the signing key outside the source tree. This archive omits the signing key, so a self-built APK will require removing the existing test app first, which clears its records.
 
-Run python3 verify.py Timberline-Rally-3.2.1.apk for archive and signature checks. Run node check.cjs with @napi-rs/canvas installed for simulated driving and input checks. The package script uses the included classes.dex and emits the binary manifest.
+Run python3 verify.py Timberline-Rally-3.2.2.apk for archive and signature checks. Run node check.cjs with @napi-rs/canvas installed for simulated driving and input checks. The package script uses the included classes.dex and emits the binary manifest.
 
 The assets folder is self-contained. The optional sprites.cpp exporter uses the Linux 2.0 sources plus SDL2 to render the atlas. Compile with g++ sprites.cpp -l:libSDL2-2.0.so.0 -o sprites and pipe ./sprites into convert -size 960x4032 -depth 8 bgra:- assets/models.png. Barlow Condensed font license is in assets/OFL.txt.
 
@@ -229,3 +229,9 @@ Prioritize Pine Ridge Valley. Try caching a stitched local road texture, redrawi
 ## 3.2.1 — More road in view
 
 The chase camera is 20% farther back in every driving mode, with the same pitch, vehicle handling and controls as 3.2.0. The wider town view keeps the same ground buffer dimensions. Checked stage and town renders and passed check, valleytest, rotation, highway, terrain and pilot, including all nine stage and vehicle combinations.
+
+## 3.2.2 — Shorter e-brake slides
+
+Once the rear wheels lock on the ground, extra drag acts opposite the velocity vector and stops on release. High steering input adds pivot torque as speed drops. Reverse has stronger braking too. The regular brakes, off-brake steering and 3.2.1 camera remain unchanged.
+
+Run `node stopping.cjs` for 24 simulated straight and turning stops across all three cars. Each test integrates path length on level tarmac down to 0.15 m/s. Recorded 3.2.1 baselines use identical inputs. At 17 m/s (38 mph), the Lynx straight stop changed from 30.6 m in 3.70 seconds to 15.4 m in 1.86 seconds. At full lock it changed from 18.8 m to 9.9 m. The rotation test now expects a completed 180 by 1.25 seconds. The high-speed pickup test checks acceleration from the new lower release speed and alignment one second after release.
