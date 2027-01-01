@@ -1,10 +1,12 @@
 # Timberline Rally
 
-## Android 3.1.5 · In-game updates
+## Android 3.1.6 · Handbrake rotation
 
-[Download the latest signed APK](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally.apk) · [Version 3.1.5](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally-3.1.5.apk) · [Build instructions and tests](android/README.md)
+[Download the latest signed APK](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally.apk) · [Version 3.1.6](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally-3.1.6.apk) · [Build instructions and tests](android/README.md)
 
-Open **Updates** on the main menu to check for new builds, download a verified APK and start the Android installer. Gameplay stays offline. Install 3.1.5 manually once if you have an earlier build.
+Version 3.1.6 doubles handbrake torque and lets you see the rear swing out as the car turns.
+
+Open **Updates** on the main menu to check for new builds, download a verified APK and start the Android installer. Gameplay stays offline. Install manually if you are on 3.1.4 or earlier.
 
 Hold GAS and slide left to add brake. Slide back to release it. Tap the lower E-BRAKE for a rear lock. In town you can select the opposite gear while moving and keep holding GAS through the change.
 

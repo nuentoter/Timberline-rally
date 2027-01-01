@@ -219,7 +219,7 @@ function assemble(seconds=120){
  if(isSliding(row))sliding++
  if(row[18]*row[15]<-.08)opposed++}
  let timings=frames.map(f=>f[2]).filter(x=>x>0).sort((a,b)=>a-b)
- return {format:'Timberline handling 1',version:'3.1.5',hz:120,firstTick:first,totalTicks:l.n,
+ return {format:'Timberline handling 1',version:'3.1.6',hz:120,firstTick:first,totalTicks:l.n,
  chassisSI:chassis.map(([mass,wheelbase,frontFraction,cgHeight],j)=>({mass,wheelbase,frontFraction,cgHeight,track:suspension[j][0]})),created:new Date().toISOString(),cars:cars.map(c=>c[0]),stages:stages.map(r=>r[0]),towns,
  viewport:[window.innerWidth,window.innerHeight,window.devicePixelRatio],
  summary:{seconds:rows.length/120,peakForwardMps:peak,slideSeconds:sliding/120,opposedInputYawSeconds:opposed/120,frameP95ms:timings[Math.floor(.95*timings.length)]||0,framesOver34ms:timings.filter(x=>x>34).length,flags:events.filter(e=>e[2]==='FLAG').map(e=>e[0])},
@@ -434,6 +434,7 @@ function contactForce(j,x,delta,drive,limit,stiffness,bite,dt,braking){
  return tireY[j]+tireY[j+1]
 }
 function resetBody(){
+ cameraSwing=0
  changing=false
  cornerTime=0
  resetSprings();clearSlip()
@@ -508,7 +509,7 @@ function drive(axis,gas,brake,hand){
   return
  }
  if(gym&&reverse){
- speed=clamp(speed+dt*(throttle*8.4-1-pedal*12-drift*12),0,15)
+ speed=clamp(speed+dt*(throttle*8.4-1-pedal*12-drift*24),0,15)
  yawRate=-Math.tan(steer*.54)*speed/L;side=0
  tread.fill(-speed);primed=false;rpm=950+speed*420;if(recording)sample(axis,gas,brake,hand,steer*.54);moveTown(dt);return}
  // Brake stand. Hold the non-driven axle and spin the driven pair.
@@ -577,7 +578,7 @@ function drive(axis,gas,brake,hand){
  const slope=[10,15,8][st]
  const bite=clamp(Math.hypot(speed,side)/2,0,1)
  // A front-drive pivot uses rear brake drag at full throttle and lock.
- const rearBrake=Math.max(drift*19,id===0?spinHold*clamp((Math.hypot(speed,side)-3)*.4,0,1)*5:0)
+ const rearBrake=Math.max(drift*38,id===0?spinHold*clamp((Math.hypot(speed,side)-3)*.4,0,1)*5:0)
  let fy=contactForce(0,a,angle,fx,F,slope*(1.10+.22*demand),bite,dt,0)
  let ry=contactForce(2,-b,0,rx,R,slope*1.42,bite,dt,rearBrake)
  primed=true
@@ -591,7 +592,11 @@ function drive(axis,gas,brake,hand){
  let lateral=fy*ca+fx*sa+rutForce
  const halfTrack=suspension[id][0]*.5
  const differential=halfTrack*((ca*(tireX[0]-tireX[1])-(tireY[0]-tireY[1])*sa)+tireX[2]-tireX[3])
- let yawAccel=(a*lateral-b*ry+differential)/inertia-(.31+2.4*scrub+.95*drift+spinHold*[.70,2.35-.1*clamp((speed-6.8)/1.2,0,1),2.87+.33*clamp((speed-5)/2,0,1)][id])*yawRate
+ // Let the axle forces turn the body once the rear wheels stop rolling.
+ // Retain high-speed damping and blend it back in on release.
+ const locked=drift>0&&tread[2]===0&&tread[3]===0?drift:0
+ const pivot=locked*(1-smooth(clamp((Math.hypot(speed,side)-18)/15,0,1)))
+ let yawAccel=(a*lateral-b*ry+differential)/inertia-(.31+2.4*scrub*(1-.78*pivot)+.95*(drift-pivot)+spinHold*[.70,2.35-.1*clamp((speed-6.8)/1.2,0,1),2.87+.33*clamp((speed-5)/2,0,1)][id])*yawRate
  // Optional stability control damps excess yaw using only vehicle state.
  if(!save.raw){
  let beta=Math.atan2(side,u)
@@ -629,7 +634,7 @@ function drive(axis,gas,brake,hand){
  if(speed<0&&old<0&&rollingSpeed<.5)speed=0
  if(recording)sample(axis,gas,brake,hand,angle,mu,fx,rx,fy,ry,(yawRate-oldYaw)/dt,long,lat)
  if(gym){
- slide=speed>3&&(powerSlide>.25||(drift>.22||Math.abs(rearSlip)>.098||slipPower>.11))
+ slide=rollingSpeed>3&&(powerSlide>.25||(drift>.22||Math.abs(rearSlip)>.098||slipPower>.11))
  moveTown(dt);return}
  let progress=(speed*Math.cos(heading)-side*Math.sin(heading))/(1-curvature*off)
  off+=dt*(speed*Math.sin(heading)+side*Math.cos(heading))
@@ -1141,7 +1146,7 @@ function draw(){
  poly(gold,0,0,490,0,367,540,0,540)
  poly(ink,0,0,483,0,360,540,0,540)
  for(let i=0;i<3;i++){let x=41+i*10;poly(gold,x,43,x+6,21,x+12,21,x+6,43)}
- txt('NORTH MAINE    /    3.1.5',87,33,18,gray)
+ txt('NORTH MAINE    /    3.1.6',87,33,18,gray)
  txt('TIMBERLINE',36,92,82,white,'left',true);txt('RALLY',36,169,94,gold,'left',true)
  car(id,661,253,-.23,372)
  button(552,106,385,60,'PINE RIDGE VALLEY   /   DRIVE',()=>enterCounty(true),teal,23)
@@ -1161,7 +1166,7 @@ function draw(){
  if(!storage)txt('SAVING UNAVAILABLE',685,34,22,red)
  }else if(page==='updates'){
  header('GAME UPDATES',()=>go('menu'))
- txt('ANDROID   /   INSTALLED  3.1.5',42,148,23,teal)
+ txt('ANDROID   /   INSTALLED  3.1.6',42,148,23,teal)
  txt(updateText,42,213,33,white)
  txt('Updates come from the Timberline GitHub repository.',42,284,24,gray)
  txt('Android will ask before installing. You can keep playing offline.',42,320,24,gray)
@@ -1376,7 +1381,7 @@ function frame(t){
  }
  requestAnimationFrame(frame)}
 // Alder Falls. Metres east and south, yaw measured clockwise from north.
-let gym=false,tx=130,ty=138,camYaw=0,reverse=false,street=null,mini=null
+let gym=false,tx=130,ty=138,camYaw=0,cameraSwing=0,reverse=false,street=null,mini=null
 let obstacles=[],rubber=[],smoke=[],cones=[],lastMark=0,contact=0
 let TW=260,TH=232
 const ppm=7,wallInset=5.3
@@ -1835,7 +1840,13 @@ function moveTown(dt){
  let vx=dir*speed*sin+side*cos,vy=-dir*speed*cos+side*sin
  const oldX=tx,oldY=ty
  tx+=vx*dt;ty+=vy*dt;heading+=yawRate*dt
- camYaw+=(heading+powerSlide*Math.atan2(side,Math.max(speed,2))*.38-camYaw)*(1-Math.exp(-dt*5.7))
+ // Follow travel during rear lock so the car rotates independently of the road.
+ const travel=Math.atan2(side,Math.max(speed,1))
+ cameraSwing+=(drift-cameraSwing)*(1-Math.exp(-dt*(drift>cameraSwing?16:5)))
+ const swing=cameraSwing*smooth(clamp(Math.hypot(speed,side)/5,0,1))
+ const lead=travel*(.38*powerSlide*(1-swing)+.78*swing)
+ const step=(heading+lead-camYaw)*(1-Math.exp(-dt*(5.7-2.1*swing)))
+ camYaw+=clamp(step,-dt*3.6,dt*3.6)
  let bumped=false
  function collide(nx,ny,depth){
  if(depth<=0)return
@@ -1854,14 +1865,15 @@ function moveTown(dt){
  if(recording&&bumped)trace('IMPACT')
  if(bumped){clearSlip();yawRate*=.4;if(contact<=0){hits++;contact=.4;beep(102)}}
  for(let cone of cones)if(!cone.down&&(cone.x-tx)**2+(cone.y-ty)**2<2.3)cone.down=true
- if((burnout||slide&&powerSlide>.32&&Math.abs(yawRate)>.2)&&lastMark<=0){
- const rear=id===0?1.05:-1.32
+ const rearSkid=drift>.3&&!tread[2]&&!tread[3]&&Math.hypot(speed,side)>5
+ if((burnout||rearSkid||slide&&powerSlide>.32&&Math.abs(yawRate)>.2)&&lastMark<=0){
+ const rear=rearSkid?-chassis[id][1]*chassis[id][2]:id===0?1.05:-1.32
  smoke.push([tx+rear*sin,ty-rear*cos,time])
  if(burnout)lastMark=.04
  if(smoke.length>32)smoke.shift()
  }
  if(slide||pedal>.6){
- if(lastMark<=0&&speed>1){rubber.push([tx,ty,heading,printId++,time]);if(rubber.length>240)rubber.shift();lastMark=.04}
+ if(lastMark<=0&&Math.hypot(speed,side)>1){rubber.push([tx,ty,heading,printId++,time]);if(rubber.length>240)rubber.shift();lastMark=.04}
  lastMark-=dt}
 }
 // Build a single retained path for the skid marks. It changes at most 25
@@ -1917,10 +1929,10 @@ function townView(){
  g.drawImage(smokeSprite(),px+age*(1.3+Math.sin(born*32))-d*.5,py-age-d*.5,d,d)
  }
  g.restore()
- let angle=heading-camYaw
- if(save.north){
- g.save();g.translate(480,save.north?270:reverse?215:329);g.rotate(heading);car(id,0,0,0,zoom*7.4);g.restore()
- }else car(id,480,reverse?215:329,angle,zoom*7.4)
+ // Rotate at the same scale as the ground, even beyond the sprite atlas range.
+ g.save();g.translate(480,save.north?270:reverse?215:329)
+ g.rotate(save.north?heading:heading-camYaw)
+ car(id,0,0,0,zoom*7.4);g.restore()
  plate(14,12,138,126,glass)
  if(!inValley())g.drawImage(mini,20,18,126,113)
  if(inValley()){

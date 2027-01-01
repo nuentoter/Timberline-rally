@@ -1,10 +1,10 @@
-# Timberline Rally Android 3.1.5
+# Timberline Rally Android 3.1.6
 
 Landscape, offline Android WebView port. Use Android 8 or later with a current Android System WebView. The native updater contacts GitHub on demand. Gameplay and the WebView remain offline. Tap the pause icon for recovery, auto gas, sound and performance settings. Best times use WebView local storage.
 
 Build with Python 3 and cryptography installed. Run python3 pack.py /private/path/test.pem to generate an APK. The file is created if missing. Keep the signing key outside the source tree. This archive omits the signing key, so a self-built APK will require removing the existing test app first, which clears its records.
 
-Run python3 verify.py Timberline-Rally-3.1.5.apk for archive and signature checks. Run node check.cjs with @napi-rs/canvas installed for simulated driving and input checks. The package script uses the included classes.dex and emits the binary manifest.
+Run python3 verify.py Timberline-Rally-3.1.6.apk for archive and signature checks. Run node check.cjs with @napi-rs/canvas installed for simulated driving and input checks. The package script uses the included classes.dex and emits the binary manifest.
 
 The assets folder is self-contained. The optional sprites.cpp exporter uses the Linux 2.0 sources plus SDL2 to render the atlas. Compile with g++ sprites.cpp -l:libSDL2-2.0.so.0 -o sprites and pipe ./sprites into convert -size 960x4032 -depth 8 bgra:- assets/models.png. Barlow Condensed font license is in assets/OFL.txt.
 
@@ -162,3 +162,9 @@ Select Updates on the main menu to check GitHub. Download a newer build, then ta
 Only the native updater uses the Internet. The game WebView blocks network access. Checks use the public main branch update.json and a versioned APK from the same repository. A failed check does not block the game. Before opening the installer, the updater checks SHA-256, package ID, version code, version name and the signing certificate against the installed app. A build signed with another key cannot accept these updates.
 
 For each release, bump CODE and VERSION in pack.py, refresh the version text in Rally.java and assets/game.js, recompile with compile.sh and pack with the original external key. Publish the generated update.json at repository root in the same commit as both APKs. Verify their hashes. Run node updates.cjs with the extracted index.html path and CHROME set to the browser executable for a simulated bridge test. Also test a real upgrade on Android before distribution. Use a separate distribution build for Google Play.
+
+## 3.1.6 — Handbrake rotation
+
+The rear brake torque request doubles from 19 to 38 in the mass-normalized wheel solver. Locked tires still obey surface grip. During a rear lock at moderate speed, damping eases so axle forces can rotate the car. The high-speed damping stays in place. The simplified reverse model doubles the handbrake deceleration term.
+
+The town camera follows the travel vector during a slide and blends back to the body heading after release. The vehicle is drawn at its actual heading relative to the camera. North Up remains available. Run node rotation.cjs for mirrored handbrake turns and straight-line stops. Run node recovery.cjs for release and countersteering.
