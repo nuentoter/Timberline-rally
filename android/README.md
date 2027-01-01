@@ -1,10 +1,10 @@
-# Timberline Rally Android 3.1.9
+# Timberline Rally Android 3.2.0
 
 Landscape, offline Android WebView port. Use Android 8 or later with a current Android System WebView. The native updater contacts GitHub on demand. Gameplay and the WebView remain offline. Tap the pause icon for recovery, auto gas, sound and performance settings. Best times use WebView local storage.
 
 Build with Python 3 and cryptography installed. Run python3 pack.py /private/path/test.pem to generate an APK. The file is created if missing. Keep the signing key outside the source tree. This archive omits the signing key, so a self-built APK will require removing the existing test app first, which clears its records.
 
-Run python3 verify.py Timberline-Rally-3.1.9.apk for archive and signature checks. Run node check.cjs with @napi-rs/canvas installed for simulated driving and input checks. The package script uses the included classes.dex and emits the binary manifest.
+Run python3 verify.py Timberline-Rally-3.2.0.apk for archive and signature checks. Run node check.cjs with @napi-rs/canvas installed for simulated driving and input checks. The package script uses the included classes.dex and emits the binary manifest.
 
 The assets folder is self-contained. The optional sprites.cpp exporter uses the Linux 2.0 sources plus SDL2 to render the atlas. Compile with g++ sprites.cpp -l:libSDL2-2.0.so.0 -o sprites and pipe ./sprites into convert -size 960x4032 -depth 8 bgra:- assets/models.png. Barlow Condensed font license is in assets/OFL.txt.
 
@@ -22,7 +22,7 @@ Run node pilot.cjs to exercise all nine combinations with a simulated driver. Th
 
 ## 2.3 changes
 
-Select Gymkhana on the main menu, pick any car, then choose Free Drive. The town is 260 by 232 metres. There is no course, timer, forced spin recovery, damage or scoring. Auto gas stays off here. Select reverse or drive while moving. The car brakes through the transition. Use GAS to move in either gear. The pause screen has a north-up camera option, a respawn button and a full reset that restores knocked-over cones. Collision shapes are approximations. Reverse uses a kinematic model.
+Select Gymkhana on the main menu, pick any car, then choose Free Drive. The town is 260 by 232 metres. There is no course, timer, forced spin recovery, damage or scoring. Auto gas stays off here. Select reverse or drive while moving. The car brakes through the transition. Use GAS to move in either gear. The pause screen has Driving Setup, a respawn button and a full reset that restores knocked-over cones. Collision shapes are approximations. Reverse uses a kinematic model.
 
 At moderate speed, normal steering buttons now reach full lock in 150 ms. The front axle reserves more grip for turning with traction control on. The slider shares the quicker steering rack. Run node turn.cjs to measure a full-throttle right turn from 16 m/s in third gear. Columns show zero-based stage and car, heading change in degrees after 100, 250, 500 and 800 ms, and final speed in m/s.
 
@@ -167,15 +167,15 @@ For each release, bump CODE and VERSION in pack.py, refresh the version text in 
 
 The rear brake torque request doubles from 19 to 38 in the mass-normalized wheel solver. Locked tires still obey surface grip. During a rear lock at moderate speed, damping eases so axle forces can rotate the car. The high-speed damping stays in place. The simplified reverse model doubles the handbrake deceleration term.
 
-The town camera follows the travel vector during a slide and blends back to the body heading after release. The vehicle is drawn at its actual heading relative to the camera. North Up remains available. Run node rotation.cjs for mirrored handbrake turns and straight-line stops. Run node recovery.cjs for release and countersteering.
+The town camera follows the travel vector during a slide and blends back to the body heading after release. The vehicle is drawn at its actual heading relative to the camera. The minimap remains north-up. Run node rotation.cjs for mirrored handbrake turns and straight-line stops. Run node recovery.cjs for release and countersteering.
 
 ## 3.1.7 — Handbrake turns and angled town camera
 
 In Gymkhana, enter at 17 m/s (38 mph), lift the throttle and hold full steering and E-BRAKE for 1.25 seconds. Release both to settle the car. Rotation depends on approach speed, surface, wheel load, steering and hold duration. The solver lets the tires slide more under a loaded rear lock and eases steering when the car rolls backward. High-speed stabilization remains active. Rally stages retain their spin recovery rules.
 
-In town use Pause > Camera to cycle Angled, Follow and North Up. The default Angled camera uses an orthographic projection roughly 42 degrees off vertical. Existing North Up preferences are retained. Raised buildings use extruded map footprints with estimated heights and illustrative facades. Nearby geometry is cached and culled. Ground collisions use the same map polygons. Recorder bit 512 identifies Angled.
+From 3.2.0 the chase view replaces all three legacy angles. Raised buildings use extruded map footprints with estimated heights and illustrative facades. Nearby geometry is cached and culled. Ground collisions use the same map polygons.
 
-Run node rotation.cjs for left and right turns across the three cars, with the handbrake held or released. Run node valleytest.cjs for navigation, camera switching and building visibility.
+Run node rotation.cjs for left and right turns across the three cars, with the handbrake held or released. Run node valleytest.cjs for navigation, camera consistency and building visibility.
 
 ## 3.1.8 — Power out of handbrake turns
 
@@ -190,3 +190,38 @@ Above 24 m/s, small steering inputs gain sensitivity and the tire response appro
 Town collisions preserve tangential motion when the nose points away from the slide. DEV summaries include impact times, categories and speeds before and after contact. A direct wall hit can still remove most of the speed.
 
 Run node highway.cjs for a 101 mph turn and throttle lift on uniform pavement, mirrored for all three vehicles. This reconstruction uses approximate inputs from a 5 Hz overview without scenery. A separate synthetic wall test checks that a 94 mph approach with 37 mph along the wall retains that tangential speed in either direction.
+
+## 3.2.0 — Shared driving camera and stress results
+
+Time Trial, county roads, towns and Gymkhana use the same perspective. Pitch changes from about 42.5° to 47.5°. The car is 21% smaller on screen and the ground scale at its center changes from 28 to 22 pixels per metre at full resolution. The car moves up the screen in reverse. Town buildings project separately over the ground. Old camera preferences are ignored. Vehicle dynamics and stage data are unchanged.
+
+All 24 Node suites passed. The packaged app assets also passed Chromium launch checks for normal, restored and compatibility startup, map navigation and a simulated update bridge. These tests do not measure physical phone performance.
+
+- pilot.cjs and travel.cjs completed 9 time trials and 18 connecting roads without impacts or spins. The controller places the vehicle at pickup, gates and drop-off, so this tests the road portions of deliveries. The Lynx was fastest on every stage. The Finch reached 2.84 m off center on Frost Lake, compared with 1.45 m for the Lynx and 1.58 m for the Moose. Try a small increase in Finch steering damping during fast transitions and compare the same runs before changing grip.
+- audit.cjs ran 72,000 randomized steps across three cars with assists on and off. donut.cjs passed 36 donut trials. rotation.cjs produced 179–182° turns with the handbrake held at entry from 17 m/s, in both directions.
+- highway.cjs ramped to full steering at 101 mph on dry pavement. The Moose reached 14.6° front slip, close to the 15° test threshold. The Lynx reached 10.1° and Finch 9.4°. Test a gentler final portion of the Moose steering curve at high speed while preserving low-speed lock.
+- terrain.cjs exercised 23 features at two speeds with all cars. The eight jumps launched and landed at 35 m/s and stayed grounded at 10 m/s.
+
+### Drawing benchmark
+
+Run `node stress.cjs assets/game.js` from android with @napi-rs/canvas installed. Each scene and quality setting runs in its own process to bound native cache memory. Each row measures 96 frames across all three cars after warmup, with a synchronous pixel readback. Roads sample positions across the stage. Towns rotate around spawn and include reverse. This measures CPU canvas drawing, excluding physics, Android compositing and touch input. Timings vary with host load.
+
+
+| Mode | Scene | 3.1.9 median ms | 3.2.0 median ms | 3.2.0 p95 ms | 3.2.0 over 16.67 ms / 96 |
+|---|---|---:|---:|---:|---:|
+| Full | Cedar Run | 18.18 | 23.65 | 67.64 | 89 |
+| Full | Copper Pass | 18.76 | 22.37 | 32.20 | 85 |
+| Full | Frost Lake | 19.03 | 19.75 | 34.29 | 69 |
+| Full | Gymkhana | 33.62 | 15.12 | 58.92 | 40 |
+| Full | Pine Ridge Valley | 23.68 | 22.79 | 81.04 | 83 |
+| Full | Copper Harbor | 15.07 | 16.70 | 53.40 | 50 |
+| Full | Frost Hollow | 16.31 | 16.04 | 35.65 | 39 |
+| Light | Cedar Run | 5.64 | 7.08 | 14.11 | 3 |
+| Light | Copper Pass | 6.24 | 5.91 | 9.08 | 1 |
+| Light | Frost Lake | 9.20 | 8.12 | 16.37 | 3 |
+| Light | Gymkhana | 16.13 | 8.91 | 40.89 | 14 |
+| Light | Pine Ridge Valley | 19.51 | 15.86 | 32.51 | 43 |
+| Light | Copper Harbor | 14.45 | 9.61 | 31.79 | 9 |
+| Light | Frost Hollow | 12.70 | 8.82 | 42.59 | 8 |
+
+Prioritize Pine Ridge Valley. Try caching a stitched local road texture, redrawing only when crossing its margin, then compare the same camera sweeps. Profile on Android before changing the default quality. Keep a separate long continuous WebView test for memory growth. The initial all-scenes Node run hit a process limit, so the isolated benchmark cannot establish long-session stability.

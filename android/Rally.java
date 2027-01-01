@@ -28,7 +28,7 @@ public final class Rally extends Activity {
         if (prefs.getBoolean("starting",false)) {
             recover("Startup was interrupted. Try compatibility mode.");
         } else {
-            status("Loading Timberline 3.1.9");
+            status("Loading Timberline 3.2.0");
             getWindow().getDecorView().post(() -> launch(prefs.getBoolean("compat",false)));
         }
     }
@@ -64,7 +64,7 @@ public final class Rally extends Activity {
         TextView text=new TextView(this);
         text.setTextColor(Color.WHITE);text.setGravity(Gravity.CENTER);
         text.setTextSize(16);text.setMaxLines(5);
-        text.setText("TIMBERLINE   /   3.1.9\n"+error);
+        text.setText("TIMBERLINE   /   3.2.0\n"+error);
         panel.addView(text);
         Button compat=new Button(this);compat.setText("Compatibility mode");
         compat.setOnClickListener(v->launch(true));panel.addView(compat);

@@ -1,10 +1,10 @@
 # Timberline Rally
 
-## Android 3.1.9 · High-speed handling
+## Android 3.2.0 · Unified chase camera
 
-[Download the latest signed APK](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally.apk) · [Version 3.1.9](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally-3.1.9.apk) · [Build instructions and tests](android/README.md)
+[Download the latest signed APK](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally.apk) · [Version 3.2.0](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally-3.2.0.apk) · [Build instructions and tests](android/README.md)
 
-High-speed steering, tire response and lift-off balance have been revised across all three cars. DEV summaries now identify impacts and speed changes.
+All driving modes share the Time Trial perspective with a wider view and five more degrees of downward pitch. Reverse leaves extra room behind the car. See the Android notes for test results.
 
 Open **Updates** on the main menu to check for new builds, download a verified APK and start the Android installer. Gameplay stays offline. Install manually if you are on 3.1.4 or earlier.
 

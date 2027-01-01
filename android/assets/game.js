@@ -1,5 +1,6 @@
 'use strict'
-const cv=document.querySelector('canvas'),g=cv.getContext('2d',{alpha:false}),atlas=new Image()
+const cv=document.querySelector('canvas'),atlas=new Image()
+let g=cv.getContext('2d',{alpha:false})
 atlas.src='models.png'
 const ink='#0c111c',white='#f7fafb',gold='#dbff4a',red='#ff644e',teal='#5fe3d6',gray='#afbdcb',slate='#202c3d',glass='#0c1422e6'
 const cars=[['FINCH 16','FWD',47,8.7,1.02,1.12],['LYNX RS','AWD',51,8,1.09,1],['MOOSE V8','RWD',57,9.4,.94,.92]]
@@ -193,7 +194,7 @@ function frameLog(t){
 let requestAxis=0
 function sample(axis,gas,brake,hand,angle=0,mu=0,fx=0,rx=0,fy=0,ry=0,yaw=0,long=0,lat=0){
  const l=logbook,k=l.n++,i=k%LIMIT*fields.length
- const flags=(save.raw?1:0)|(save.manual?2:0)|(save.auto?4:0)|(save.analog?8:0)|(save.north?16:0)|(save.low?32:0)|((save.response??1)<<6)|(save.metric?256:0)|(gym&&angled()?512:0)
+ const flags=(save.raw?1:0)|(save.manual?2:0)|(save.auto?4:0)|(save.analog?8:0)|(save.low?32:0)|((save.response??1)<<6)|(save.metric?256:0)
  let m=Math.floor(pos),r=stages[st]
  l.ring.set([k,id,st,gym?(county?place:0):-1,+county,+(!!trip?.d),+(gym&&reverse),tx,ty,heading,camYaw,pos,off,speed,side,yawRate,gear,rpm,requestAxis,axis,steer,angle,+gas,+brake,+hand,throttle,pedal,drift,frontSlip,rearSlip,frontLoad,ax,rollG,mu,fx,rx,fy,ry,yaw,long,lat,powerSlide,wheelExcess,slipPower,air,loadZ,rutForce,gym?0:r.grade[m],gym?0:r.curve[m],gym?0:r.width[m],damage,hits,spinCount,count,lockout,shiftTime,heldFor,flags,cv.width,l.delta,time,steer*steerLimit(Math.hypot(speed,side))*(gym?1.15:1),contact,loads[0],loads[1],loads[2],loads[3],pitch,roll,heave,Math.hypot(speed,side)>.25?Math.atan2(side,speed):0,tread[0],tread[1],tread[2],tread[3]],i)
 }
@@ -219,12 +220,12 @@ function assemble(seconds=120){
  if(isSliding(row))sliding++
  if(row[18]*row[15]<-.08)opposed++}
  let timings=frames.map(f=>f[2]).filter(x=>x>0).sort((a,b)=>a-b)
- return {format:'Timberline handling 1',version:'3.1.9',hz:120,firstTick:first,totalTicks:l.n,
+ return {format:'Timberline handling 1',version:'3.2.0',hz:120,firstTick:first,totalTicks:l.n,
  chassisSI:chassis.map(([mass,wheelbase,frontFraction,cgHeight],j)=>({mass,wheelbase,frontFraction,cgHeight,track:suspension[j][0]})),created:new Date().toISOString(),cars:cars.map(c=>c[0]),stages:stages.map(r=>r[0]),towns,
  viewport:[window.innerWidth,window.innerHeight,window.devicePixelRatio],
  summary:{seconds:rows.length/120,peakForwardMps:peak,slideSeconds:sliding/120,opposedInputYawSeconds:opposed/120,frameP95ms:timings[Math.floor(.95*timings.length)]||0,framesOver34ms:timings.filter(x=>x>34).length,flags:events.filter(e=>e[2]==='FLAG').map(e=>e[0])},
  units:'SI, radians, right positive. Request before stability, axis after assist, rack normalized. Forces per kg before slide blending. Town -1 means stage. Touch XY in 960x540.',
- flagBits:'1 raw, 2 manual, 4 auto gas, 8 analog brake, 16 north, 32 light, bits 6-7 response, 256 metric, 512 angled',
+ flagBits:'1 raw, 2 manual, 4 auto gas, 8 analog brake, 32 light, bits 6-7 response, 256 metric',
  eventColumns:'tick receivedMs type pointer x y control level eventMs',events,frameColumns:'tick rafMs intervalMs',frames,fields,rows}
 }
 const recentReport=assemble
@@ -712,7 +713,7 @@ function sprite(n,x,y,size){
  }else g.drawImage(atlas,u,v,192,192,x-size/2,y-size*.57,size,size)}
 function car(k,x,y,yaw,z){
  let step=clamp(Math.round(yaw/.065),-15,15)
- g.save();g.translate(x,y);g.rotate((yaw-step*.065)*.82)
+ g.save();g.translate(x,y);g.rotate((yaw-step*.065)*(gym&&page==='race'?1:.82))
  if(page==='race'&&!(gym&&reverse)){
  if(!gym){
  g.translate(0,heave*48+compression*4-air*27)
@@ -725,6 +726,10 @@ function car(k,x,y,yaw,z){
  g.translate(dx*Math.cos(yaw)-dy*Math.sin(yaw),dy*Math.cos(yaw)+dx*Math.sin(yaw))
  }
  sprite(k*35+15+step,0,0,z);g.restore()}
+// Match the original time-trial foreshortening, then raise pitch five degrees.
+const chasePitch=Math.asin(.675)+5*Math.PI/180
+const CHASE={scale:22,depth:.021,y:365,pitch:Math.sin(chasePitch),up:Math.cos(chasePitch),car:126}
+function chaseScale(d){return CHASE.scale/(1+CHASE.depth*d)}
 const bend=new Float32Array(124)
 // Use a single continuous outline per road layer. Sample on a fixed world grid
 // so road markings and gravel do not jump when the camera crosses a metre.
@@ -741,9 +746,9 @@ function terrain(r,p,o,cam,anchor,grass,leaf,dirt,tarmac,edge,base,elevation){
  let step=save.low?4:2,n=0
  let top=Math.ceil((p+94)/step)*step
  for(let m=top;m>=p-13;m-=step){
- let d=m-p,f=28/(1+.028*d)
+ let d=m-p,f=chaseScale(d)
  let x=anchor+(bend[m-base+20]+cam*d-o)*f
- sx[n]=x;sy[n]=375-(.675*d+.49*elevation(m))*f
+ sx[n]=x;sy[n]=CHASE.y-(CHASE.pitch*d+.49*elevation(m))*f
  sf[n]=f;sw[n]=r.width[Math.max(0,m)]*f;sm[n]=m;n++
  if(sy[n-1]>555)break}
  strip(n,-1.14,1.14,dirt)
@@ -814,7 +819,7 @@ function world(p,o,menu=false){
 
  if(save.low)g.imageSmoothingEnabled=false
  for(let pass=save.low?1:0;pass<2;pass++)for(let i=107;i>=7;i--){
- let m=base+i-20,d=m-p,f=28/(1+.028*d),x=anchor+(bend[i]+cam*d-o)*f,y=375-(.675*d+.49*elevation(m))*f;w=r.width[Math.max(0,m)]
+ let m=base+i-20,d=m-p,f=chaseScale(d),x=anchor+(bend[i]+cam*d-o)*f,y=CHASE.y-(CHASE.pitch*d+.49*elevation(m))*f;w=r.width[Math.max(0,m)]
  if(pass&&(m===0||m===Math.floor(r.len/3)||m===Math.floor(r.len*2/3)||m===r.len))
  for(let j=0;j<18;j++)box(x-w*f+j*w*f/9,y,w*f/9+1,.54*f,j%2?white:ink)
  for(let a=-1;a<=1;a+=2){
@@ -850,22 +855,22 @@ function world(p,o,menu=false){
  if(!skid&&(save.low||st===1))continue
  let d=where-p-1.45
  if(d < -8.5)continue
- let k=28/(1+.028*d)
- box(anchor+k*(lat-o+cam*d+.88*a+.44*localCurve*d*d),375-d*k*.675,k*.19,13,skid?'#101a2250':'#293a461a')}
+ let k=chaseScale(d)
+ box(anchor+k*(lat-o+cam*d+.88*a+.44*localCurve*d*d),CHASE.y-d*k*CHASE.pitch,k*.19,13,skid?'#101a2250':'#293a461a')}
  if(speed>5&&(slide||st!==1))for(let j=0;j<(save.low?6:15);j++){
  let t=(p*1.6+j)%20/20,h=hash(Math.floor((p*1.6+j)/20)*23+j),x=anchor+a*(18+t*(h%61))-yaw*(38+120*t),y=405+t*154,f=t*(25+h%45)
  g.globalAlpha=.42*(1-t);poly(st?'#eaf9ff':'#ffe4ba',x-f,y,x-f*.5,y-f*.53,x+f,y-f*.32,x+f*.4,y+f*.5);g.globalAlpha=1}}
- if(air){g.fillStyle='#09112566';g.beginPath();g.ellipse(anchor+air*10,388,29,43,yaw,0,6.284);g.fill()}
- car(id,anchor,375,yaw,160)
+ if(air){g.fillStyle='#09112566';g.beginPath();g.ellipse(anchor+air*10,375,23,34,yaw,0,6.284);g.fill()}
+ car(id,anchor,CHASE.y,yaw,CHASE.car)
  if(!air&&(pedal>.15||drift>.22))for(let a=-1;a<=1;a+=2){
- let x=anchor+29*(a*.69*Math.cos(yaw)-2*Math.sin(yaw)),y=375+20*(2*Math.cos(yaw)+a*.69*Math.sin(yaw))-13
+ let x=anchor+23*(a*.69*Math.cos(yaw)-2*Math.sin(yaw)),y=CHASE.y+16*(2*Math.cos(yaw)+a*.69*Math.sin(yaw))-13
  box(x-6,y-2,12,5,'#ff3c16')}
  if(st===2&&!save.low){
  g.beginPath();g.fillStyle=white
  for(let i=0;i<100;i++)g.rect((hash(i)%960+time*23)%960,(hash(i+90)%540+p*(i%3)+time*33)%540,2,3)
  g.fill()}
 }
-let returnTo='setup';let zones=[],dirty=true,fps=null
+let setupReturn='garage',returnTo='setup';let zones=[],dirty=true,fps=null
 function plate(x,y,w,h,c,cut=10){
  poly(c,x+cut,y,x+w,y,x+w,y+h-cut,x+w-cut,y+h,x,y+h,x,y+cut)}
 function button(x,y,w,h,s,fn,c=slate,z=26){
@@ -1126,7 +1131,7 @@ function navHud(){
  box(x-5,y-5,10,10,ink);box(x-4,y-4,8,8,teal)}
  if(target){
  let guide=inValley()&&routeLine.length>1?routeLine[Math.min(3,routeLine.length-1)]:target
- let angle=Math.atan2(guide[0]-tx,ty-guide[1])-(save.north?0:camYaw)
+ let angle=Math.atan2(guide[0]-tx,ty-guide[1])-camYaw
  g.save();g.translate(490,53);g.rotate(angle);poly(teal,0,-17,-12,12,0,6,12,12);g.restore()}
  button(531,12,146,81,job?'JOB INFO':'JOBS',()=>job?go('brief'):dispatch(),slate,23)
  if(pursuer){
@@ -1190,7 +1195,7 @@ function draw(){
  poly(gold,0,0,490,0,367,540,0,540)
  poly(ink,0,0,483,0,360,540,0,540)
  for(let i=0;i<3;i++){let x=41+i*10;poly(gold,x,43,x+6,21,x+12,21,x+6,43)}
- txt('NORTH MAINE    /    3.1.9',87,33,18,gray)
+ txt('NORTH MAINE    /    3.2.0',87,33,18,gray)
  txt('TIMBERLINE',36,92,82,white,'left',true);txt('RALLY',36,169,94,gold,'left',true)
  car(id,661,253,-.23,372)
  button(552,106,385,60,'PINE RIDGE VALLEY   /   DRIVE',()=>enterCounty(true),teal,23)
@@ -1210,7 +1215,7 @@ function draw(){
  if(!storage)txt('SAVING UNAVAILABLE',685,34,22,red)
  }else if(page==='updates'){
  header('GAME UPDATES',()=>go('menu'))
- txt('ANDROID   /   INSTALLED  3.1.9',42,148,23,teal)
+ txt('ANDROID   /   INSTALLED  3.2.0',42,148,23,teal)
  txt(updateText,42,213,33,white)
  txt('Updates come from the Timberline GitHub repository.',42,284,24,gray)
  txt('Android will ask before installing. You can keep playing offline.',42,320,24,gray)
@@ -1230,15 +1235,15 @@ function draw(){
  txt(v[0],x+141,145,34,q?gold:white,'center',true);car(j,x+141,260,-.58,212)
  txt(v[1]+'    /    '+displaySpeed(v[2])+' '+unit(),x+141,335,22,gray,'center')
  txt(['AGILE','STABLE','POWERFUL'][j],x+141,387,22,q?ink:teal,'center')})
- button(36,439,424,76,'DRIVING SETUP',()=>go('setup'))
+ button(36,439,424,76,'DRIVING SETUP',()=>{setupReturn='garage';go('setup')})
  button(476,439,442,76,gym?'FREE DRIVE   >':'CONTINUE   >',()=>gym?start():go('select'),gold,32)
  }else if(page==='setup'){
- header('DRIVING SETUP',()=>go('garage'))
+ header('DRIVING SETUP',()=>go(setupReturn))
  ;[['manual','TRANSMISSION','AUTOMATIC','SEQUENTIAL'],['raw','TRACTION + STABILITY','ON','OFF'],['auto','AUTO GAS (RALLY)','OFF','ON'],['tips','CORNER SPEED GUIDE','OFF','ON']].forEach(([k,t,a,b],j)=>{
  txt(t,44,143+j*79,26,white)
  for(let q=0;q<=1;q++)button(410+258*q,110+j*79,246,65,q?b:a,()=>{save[k]=!!q;persist()},!!save[k]===!!q?gold:slate,23)})
  button(36,440,432,74,'TOUCH CONTROLS',()=>{returnTo='setup';go('touch')},gold)
- button(490,440,430,74,'DONE',()=>go('garage'),teal)
+ button(490,440,430,74,'DONE',()=>go(setupReturn),teal)
  }else if(page==='touch'){
  header('TOUCH CONTROLS',()=>go(returnTo))
  txt('STEER',40,139,25,gold)
@@ -1317,7 +1322,7 @@ function draw(){
  button(36,215,432,82,county?(job?'ABANDON JOB':'JOB BOARD'):gym?'RESET TOWN':'RESTART STAGE',county?dispatch:start)
  button(36,313,432,82,gym?'RESPAWN':count>0?'BACK TO COUNTDOWN':'RECOVER   +3 SEC',()=>count>0?go('race'):recover())
  button(36,411,432,82,county?'MAIN MENU':gym?'LEAVE TOWN':'ABANDON EVENT',home,red)
- if(gym)button(490,117,432,82,'CAMERA    /    '+cameraName()+'   ›',nextCamera,teal,24)
+ if(gym)button(490,117,432,82,'DRIVING SETUP',()=>{setupReturn='pause';go('setup')},slate,24)
  ;[['auto','AUTO GAS'],['mute','MUTE'],['low','LIGHT GRAPHICS'],['fps','FPS COUNTER']].forEach(([k,s],j)=>{
  if(!gym||j)button(490,117+98*j,432,82,s+(save[k]?'   ON':'   OFF'),()=>{save[k]=!save[k];persist();sound()},save[k]?teal:slate)})
  }else if(page==='result'){
@@ -1960,16 +1965,6 @@ function engageDirection(){
  frontSlip=rearSlip=slipPower=steer=heldFor=lastDir=0
  slide=false
 }
-// Orthographic town camera. Roofs and walls share the collision footprint.
-// Heights are visual estimates, not survey measurements.
-function angled(){return !save.north&&save.tilt!==false}
-function cameraName(){return save.north?'NORTH UP':angled()?'ANGLED':'FOLLOW'}
-function nextCamera(){
- const mode=cameraName()
- save.north=mode==='FOLLOW'
- save.tilt=mode==='NORTH UP'
- persist()
-}
 const models3D=new WeakMap(),nearby=[],seenBuildings=new Set()
 function structure(item,index){
  let m=models3D.get(item)
@@ -1993,7 +1988,7 @@ function structure(item,index){
     color:['#ac5038','#546b7c','#997961','#496660','#884137','#657486'][seed%6]}
  models3D.set(item,m);return m
 }
-function renderBuildings(half,cam,tilt,zoom,cy){
+function gatherBuildings(half,cam,far,near){
  const sn=Math.sin(cam),cs=Math.cos(cam)
  nearby.length=0;seenBuildings.clear()
  function collect(item,i){
@@ -2001,8 +1996,8 @@ function renderBuildings(half,cam,tilt,zoom,cy){
   seenBuildings.add(item)
   const m=structure(item,i),dx=m.x-tx,dy=m.y-ty
   m.depth=dy*cs-dx*sn
-  if(Math.abs(dx*cs+dy*sn)>480/zoom+m.radius||m.depth< -cy/zoom/tilt-m.radius||
-     m.depth>(540-cy)/zoom/tilt+m.radius+14)return
+  if(Math.abs(dx*cs+dy*sn)>480/chaseScale(-m.depth+m.radius)+m.radius||m.depth< -far-m.radius||
+     m.depth> -near+m.radius+14)return
   nearby.push(m)
  }
  if(inValley()){
@@ -2013,56 +2008,83 @@ function renderBuildings(half,cam,tilt,zoom,cy){
   }
  }else obstacles.forEach((o,i)=>{if(o.w>=10&&o.h>=10)collect(o,i)})
  nearby.sort((a,b)=>a.depth-b.depth)
- const rise=angled()?.91:.24
+ // Shadows are ground geometry, so include them in the texture pass.
  for(const m of nearby){
-  const ht=m.floors*3.2+.55
-  g.save();g.translate(ht*.42,ht*.34);g.fillStyle='#17233365';g.fill(m.path);g.restore()
- }
- for(const m of nearby){
-  const ht=m.floors*3.2+.55,rx=sn*rise,ry=-cs*rise
-  for(const {u,v,dx,dy,len} of m.edges){
-   if((dx*cs+dy*sn)*m.sign>=-0.001)continue
-   // Local coordinates are metres along a facade and metres above ground.
-   g.save();g.transform(dx/len,dy/len,rx,ry,u,v)
-   const sun=(dx*.8+dy*.6)*m.sign/len
-   g.fillStyle=sun<-.4?'#d3bb93':sun<.2?'#ad9076':'#80736b'
-   g.fillRect(0,0,len,ht)
-   g.fillStyle='#35414a';g.fillRect(0,0,len,.48);g.fillRect(0,ht-.35,len,.35)
-   const n=Math.min(14,Math.floor(len/3))
-   if(n&&(!save.low||len>5)){
-    for(let j=0;j<m.floors;j++){
-     const z=j*3.2
-     for(let k=0;k<n;k++){
-      const a=(k+.5)*len/n-.74,door=!j&&k===Math.floor(n/2)
-      g.fillStyle='#efe0bb';g.fillRect(a-.12,z+(door?0:.78),1.72,door?2.5:1.72)
-      g.fillStyle=door?'#573f36':'#263846';g.fillRect(a,z+(door?0:.92),1.48,door?2.35:1.43)
-      g.fillStyle=(k+j+m.seed)%6?'#73949b':'#fac974';g.fillRect(a+.1,z+1.45,1.28,.74)
-     }
-    }
-   }
-   g.restore()
-  }
-  g.save();g.translate(rx*ht,ry*ht)
-  g.fillStyle=m.color;g.fill(m.path);g.strokeStyle='#283442';g.lineWidth=.32;g.stroke(m.path)
-  g.clip(m.path);g.translate(m.x,m.y);g.rotate(m.angle)
-  const r=m.radius
-  g.fillStyle='#ffffff25';g.fillRect(-r,-r,r*2,r)
-  g.fillStyle='#1b283a48';g.fillRect(-r,0,r*2,.32)
-  if(!save.low){
-   g.fillStyle='#14233124'
-   for(let x=-r;x<r;x+=1.4)g.fillRect(x,-r,.09,r*2)
-  }
-  g.fillStyle='#25333c';g.fillRect(-1,-2,2,1.6)
-  g.fillStyle='#c8c6ae';g.fillRect(-1.3,-2.4,1.9,1.5)
-  g.restore()
+  const h=m.floors*3.2+.55
+  g.save();g.translate(h*.42,h*.34);g.fillStyle='#17233365';g.fill(m.path);g.restore()
  }
 }
+// Camera coordinates are right, forward, up. Draw facades separately so
+// their vertical edges and their ground contacts use the same perspective.
+function townBuildings(cy){
+ const sn=Math.sin(camYaw),cs=Math.cos(camYaw)
+ let px,py
+ function point(x,y,z){
+  const right=(x-tx)*cs+(y-ty)*sn,d=(x-tx)*sn-(y-ty)*cs
+  const k=CHASE.scale/Math.max(.24,1+CHASE.depth*(d-z*CHASE.pitch/CHASE.up))
+  px=480+right*k;py=cy-(CHASE.pitch*d+CHASE.up*z)*k
+ }
+ for(const m of nearby){
+  const ht=m.floors*3.2+.55
+  // Leave a sight line to the car when passing just behind a facade.
+  if(m.depth>0&&m.depth-m.radius<12&&Math.abs((m.x-tx)*cs+(m.y-ty)*sn)<m.radius+2)g.globalAlpha=.45
+  for(const edge of m.edges){
+   const {u,v,dx,dy,len}=edge
+   const cameraDist=1/CHASE.depth
+   if(((u-tx+sn*cameraDist)*dy-(v-ty-cs*cameraDist)*dx)*m.sign>=0)continue
+   const ux=dx/len,uy=dy/len
+   function panel(x,y,w,h,color){
+    const a=u+ux*x,b=v+uy*x,c=a+ux*w,d=b+uy*w
+    g.beginPath();point(a,b,y);g.moveTo(px,py);point(c,d,y);g.lineTo(px,py)
+    point(c,d,y+h);g.lineTo(px,py);point(a,b,y+h);g.lineTo(px,py)
+    g.closePath();g.fillStyle=color;g.fill()
+   }
+   const sun=(dx*.8+dy*.6)*m.sign/len
+   panel(0,0,len,ht,sun<-.4?'#d3bb93':sun<.2?'#ad9076':'#80736b')
+   panel(0,0,len,.45,'#35414a')
+   const n=Math.min(14,Math.floor(len/3))
+   for(let j=0;j<m.floors;j++)for(let k=0;k<n;k++){
+    const x=(k+.5)*len/n-.74,z=j*3.2,door=!j&&k===Math.floor(n/2)
+    if(!save.low)panel(x-.12,z+(door?0:.78),1.72,door?2.5:1.72,'#efe0bb')
+    panel(x,z+(door?0:.92),1.48,door?2.35:1.43,door?'#573f36':'#263846')
+    if(!save.low)panel(x+.1,z+1.45,1.28,.74,(k+j+m.seed)%6?'#73949b':'#fac974')
+   }
+  }
+  g.beginPath()
+  for(const edge of m.edges){point(edge.u,edge.v,ht);g.lineTo(px,py)}
+  g.closePath();g.fillStyle=m.color;g.fill();g.strokeStyle='#283442';g.lineWidth=2;g.stroke()
+  g.save();g.clip()
+  const ux=Math.cos(m.angle),uy=Math.sin(m.angle),r=m.radius
+  function roofPoint(a,b){point(m.x+ux*a-uy*b,m.y+uy*a+ux*b,ht);g.lineTo(px,py)}
+  g.beginPath();roofPoint(-r,-r);roofPoint(r,-r);roofPoint(r,0);roofPoint(-r,0)
+  g.fillStyle='#ffffff25';g.fill()
+  g.beginPath();roofPoint(-r,0);roofPoint(r,0);g.strokeStyle='#17243588';g.stroke()
+  g.beginPath();roofPoint(-1,-2);roofPoint(1,-2);roofPoint(1,-.5);roofPoint(-1,-.5)
+  g.fillStyle='#c8c6ae';g.fill();g.stroke()
+  g.restore();g.globalAlpha=1
+ }
+}
+let groundCanvas,groundContext
+function groundDepth(y,cy){
+ return (cy-y)/(CHASE.scale*CHASE.pitch-(cy-y)*CHASE.depth)
+}
 function townView(){
- const tilt=angled()?.74:1,cam=save.north?0:camYaw,cy=save.north?270:reverse?215:angled()?353:329
- let zoom=inValley()?clamp(9-speed*.12,5.4,9):clamp(12.8-speed*.135,9,12.8)
- if(Math.min(tx,ty,TW-tx,TH-ty)<595/zoom)box(0,0,960,540,'#24677a')
- g.save();g.translate(480,cy);g.scale(zoom,zoom*tilt);g.rotate(-cam);g.translate(-tx,-ty)
- let half=Math.ceil((angled()?690:595)/zoom)
+ const cy=reverse?190:CHASE.y,cam=camYaw,half=66
+ const far=groundDepth(0,cy),near=groundDepth(540,cy)
+ const ppmView=save.low?8:12
+ const width=Math.ceil(960/chaseScale(far)*ppmView)+4,height=Math.ceil((far-near)*ppmView)+4
+ if(!groundCanvas){
+  groundCanvas=document.createElement('canvas')
+  groundContext=groundCanvas.getContext('2d',{alpha:false})
+ }
+ if(groundCanvas.width!==width||groundCanvas.height!==height){
+  groundCanvas.width=width;groundCanvas.height=height
+ }
+ const output=g
+ try{
+  g=groundContext
+  g.setTransform(1,0,0,1,0,0);box(0,0,width,height,'#24677a')
+  g.save();g.translate(width*.5,2+far*ppmView);g.scale(ppmView,ppmView);g.rotate(-cam);g.translate(-tx,-ty)
  let left=Math.max(0,Math.floor(tx)-half),top=Math.max(0,Math.floor(ty)-half)
  let w=Math.min(TW-left,2*half+2),h=Math.min(TH-top,2*half+2)
  if(inValley()){updateRoute();drawValley(half)}
@@ -2071,7 +2093,7 @@ function townView(){
  let {x,y,down}=cone;if(Math.abs(x-tx)>half||Math.abs(y-ty)>half)continue
  box(x-.42,y-.42,.84,.84,ink);box(x-.3,y-.34,down?1.1:.6,.62,red);box(x-.2,y-.18,.38,.34,white)}
  paintPrints(half)
- renderBuildings(half,cam,tilt,zoom,cy)
+ gatherBuildings(half,cam,far,near)
  if(county)markers()
  for(let i=smoke.length-1;i>=0;i-=save.low?2:1){
  let [px,py,born]=smoke[i],age=(time-born)/1.28
@@ -2081,10 +2103,17 @@ function townView(){
  g.drawImage(smokeSprite(),px+age*(1.3+Math.sin(born*32))-d*.5,py-age-d*.5,d,d)
  }
  g.restore()
- // Rotate at the same scale as the ground, even beyond the sprite atlas range.
- g.save();g.translate(480,cy)
- g.scale(1,Math.sqrt(tilt));g.rotate(heading-cam)
- car(id,0,0,0,zoom*(angled()?8.3:7.4));g.restore()
+ }finally{g=output}
+ // Reproject the cached surface in narrow bands, reusing the same canvas.
+ const band=save.low?6:3
+ for(let y=0;y<540;y+=band){
+  const a=groundDepth(y,cy),b=groundDepth(y+band,cy)
+  const w=960*ppmView/chaseScale((a+b)*.5)
+  g.drawImage(groundCanvas,(width-w)*.5,2+(far-a)*ppmView,w,(a-b)*ppmView,0,y,960,band+.45)
+ }
+ townBuildings(cy)
+ const yaw=heading-cam
+ car(id,480,cy,yaw,CHASE.car)
  plate(14,12,138,126,glass)
  if(!inValley())g.drawImage(mini,20,18,126,113)
  if(inValley()){
