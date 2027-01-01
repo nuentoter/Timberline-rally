@@ -219,7 +219,7 @@ function assemble(seconds=120){
  if(isSliding(row))sliding++
  if(row[18]*row[15]<-.08)opposed++}
  let timings=frames.map(f=>f[2]).filter(x=>x>0).sort((a,b)=>a-b)
- return {format:'Timberline handling 1',version:'3.1.8',hz:120,firstTick:first,totalTicks:l.n,
+ return {format:'Timberline handling 1',version:'3.1.9',hz:120,firstTick:first,totalTicks:l.n,
  chassisSI:chassis.map(([mass,wheelbase,frontFraction,cgHeight],j)=>({mass,wheelbase,frontFraction,cgHeight,track:suspension[j][0]})),created:new Date().toISOString(),cars:cars.map(c=>c[0]),stages:stages.map(r=>r[0]),towns,
  viewport:[window.innerWidth,window.innerHeight,window.devicePixelRatio],
  summary:{seconds:rows.length/120,peakForwardMps:peak,slideSeconds:sliding/120,opposedInputYawSeconds:opposed/120,frameP95ms:timings[Math.floor(.95*timings.length)]||0,framesOver34ms:timings.filter(x=>x>34).length,flags:events.filter(e=>e[2]==='FLAG').map(e=>e[0])},
@@ -235,6 +235,7 @@ function steeringText(r){
  for(let j=0;j<r.rows.length;j+=24){
  let v=r.rows[j]
  lines.push([(j/120).toFixed(1),v[1],Math.round(Math.hypot(v[13],v[14])*2.23694),...[18,19,20].map(i=>Math.round(v[i]*100)),...[21,15,28,29].map(i=>Math.round(v[i]*57.296)),Math.round(v[25]*100),Math.round(v[26]*100),v[59],Math.round(v[27]*100)].join(' '))}
+ for(const e of r.events)if(e[2].startsWith('IMPACT '))lines.push(((e[0]-r.firstTick)/120).toFixed(2)+'s '+e[2])
  lines.push('Flags in seconds: '+r.summary.flags.map(t=>((t-r.firstTick)/120).toFixed(2)).join(', '))
  return lines.join('\n')
 }
@@ -378,7 +379,7 @@ function slipState(dt,hand,brake){
  return brake||air?0:intent
 }
 function lateralScrub(v){return smooth(clamp((Math.abs(v)-6)/7,0,1))}
-function contactForce(j,x,delta,drive,limit,stiffness,bite,dt,braking){
+function contactForce(j,x,delta,drive,limit,stiffness,bite,dt,braking,fast=0){
  // At high lateral speed blend into sliding friction in wheel coordinates.
  // Both forces share one budget, including as longitudinal velocity crosses zero.
  const scrub=lateralScrub(side)
@@ -420,7 +421,8 @@ function contactForce(j,x,delta,drive,limit,stiffness,bite,dt,braking){
   }else{
    const slip=vx<0?-Math.atan2(cross,Math.max(3.6,Math.abs(rolling))):delta-Math.atan2(vy,Math.max(3.6,vx))
    const bound=1.15*Math.sqrt(Math.max(0,cap*cap-force*force))*bite
-   const target=bound*Math.tanh(stiffness*slip)
+   const q=stiffness*slip
+   const target=bound*((1-fast)*Math.tanh(q)+fast*q/Math.sqrt(1+q*q))
    const alpha=clamp(vx*dt/.34,.32,1)
    lateral=clamp(tireY[i]+alpha*(target-tireY[i]),-bound,bound)
   }
@@ -561,17 +563,22 @@ function drive(axis,gas,brake,hand){
  if(Math.abs(steer)>.55)cornerTime=clamp(cornerTime+steer*dt,-.7,.7)
  else cornerTime-=clamp(cornerTime,-dt*2,dt*2)
  const highway=(!gym&&!save.raw&&!air)?smooth(clamp((speed-10)/12,0,1))*(1-spin)*(1-drift)*smooth(clamp((Math.abs(cornerTime)-.42)/.28,0,1)):0
- const share=id===1?clamp(.2*split+.8*frontLoad-.27*spin,.25,.63):split
+ // Keep high-speed cornering changes out of deliberate slides.
+ const fast=air?0:smooth(clamp((speed-24)/14,0,1))*(1-drift)*(1-exitGrip)*(1-clamp(breakaway*4,0,1))
+ const steeringLoad=fast*smooth(clamp(Math.abs(steer)*1.6,0,1))
+ const assist=save.raw?0:steeringLoad
+ const share=id===1?clamp(.2*split+.8*frontLoad-.27*spin-.06*assist,.25,.63):split
  let torqueCurve=1-.25*((rpm-5350)/4300)**2
  let driveForce=(shiftTime>0||rpm>7500?0:throttle)*power*1000/mass*torqueCurve/(c[2]*gearFractions[gear]*.72)*(1-.33*damage)
  if(!save.raw&&spin<.1){let load=Math.abs(yawRate)*speed/(mu*9.81);driveForce=Math.min(driveForce,Math.min(F/(share||.001),R/(1-share||.001))*clamp(.99-.62*load*load*(1-spin),.21,.99))}
+ if(assist)driveForce=Math.min(driveForce,(F+R)*(.99-.85*(id===2?Math.sqrt(assist):assist)))
  if(highway){
  // Reduce driven tire demand as steering builds. Avoid a power spike
  // when yaw rate momentarily falls even though the driver still holds lock.
  const corner=clamp(Math.abs(steer)*1.3,0,1)
  driveForce=Math.min(driveForce,(F+R)*(.99-.80*corner*highway))
  }
- let engineBrake=(1-throttle)*(.34+1.33*rpm/7500)*clamp(speed/3,-1,1)
+ let engineBrake=(1-throttle)*(.34+1.33*rpm/7500+(id===2?-.35:.85)*steeringLoad)*clamp(speed/3,-1,1)
  let request=driveForce*(1-.45*smooth(clamp((pedal-.8)/.2,0,1)))-engineBrake,stop=pedal*11.8*(speed<0?-1:1)
  const brakingBias=clamp(bias+.48*(frontLoad-front),.56,.85)
  let fx=request*share-stop*brakingBias,rx=request*(1-share)-stop*(1-brakingBias)
@@ -587,6 +594,10 @@ function drive(axis,gas,brake,hand){
  // Ease lock when momentum carries the nose backwards during a handbrake turn.
  const unwind=.76*drift*clamp((-speed-Math.abs(side))*1.1,0,1)
  let angle=(1-unwind)*steer*steerLimit(Math.hypot(speed,side))*(1-spinHold*[.56,0,.39][id])*(gym?1.15:1)
+ // Slightly quicker response at small requests. Ease off excess lock
+ // as front slip builds instead of pushing through the grip limit.
+ const slipAngle=Math.abs(frontSlip)
+ angle*=1+fast*.09*(1-Math.abs(steer))-.30*assist*smooth(clamp((slipAngle-.055)/.095,0,1))
  let u=Math.max(3.6,speed)
  frontSlip=Math.hypot(speed,side)<.1?0:angle-Math.atan2(side+a*yawRate,u)
  rearSlip=-Math.atan2(side-b*yawRate,u)
@@ -594,8 +605,8 @@ function drive(axis,gas,brake,hand){
  const bite=clamp(Math.hypot(speed,side)/2,0,1)
  // A front-drive pivot uses rear brake drag at full throttle and lock.
  const rearBrake=Math.max(drift*38,id===0?spinHold*clamp((Math.hypot(speed,side)-3)*.4,0,1)*5:0)
- let fy=contactForce(0,a,angle,fx,F,slope*(1.10+.22*demand),bite,dt,0)
- let ry=contactForce(2,-b,0,rx,R,slope*1.42,bite,dt,rearBrake)
+ let fy=contactForce(0,a,angle,fx,F,slope*(1.10+.22*demand),bite,dt,0,fast)
+ let ry=contactForce(2,-b,0,rx,R,slope*1.42,bite,dt,rearBrake,fast)
  primed=true
  fx=tireX[0]+tireX[1];rx=tireX[2]+tireX[3]
  wheelExcess=Math.max(0,Math.max(...tread)-Math.hypot(speed,side))
@@ -618,17 +629,17 @@ function drive(axis,gas,brake,hand){
  let cap=mu*9.81/u
  let original=clamp(8*(1-pull)*(1-.7*scrub)*(beta-clamp(beta,-.075,.075))-1.45*(yawRate-clamp(angle*speed/L,-cap,cap)),-1.6,1.6)
  // Target an attainable yaw rate based on available tire force. No route data.
- let limit=(F+R)*.92/u
+ let limit=(F+R)*(.92+(id===2?.02:.11)*assist)/u
  let desired=limit*Math.tanh(steer*2.1)
  let excess=beta-clamp(beta,-.07,.07)
- let correction=clamp(8*(desired-yawRate)+5*(1-pull)*(1-.7*scrub)*excess,-3,3)
+ let correction=clamp(8*(desired-yawRate)+5*(1-.8*assist*(1-smooth(clamp((Math.abs(beta)-.10)/.10,0,1))))*(1-pull)*(1-.7*scrub)*excess,-3,3)
  // Stabilize unintended high-speed rotation during lift or reversal.
  // A brief steering tap never arms the sustained-turn timer.
  const highSpeed=smooth(clamp((speed-20)/12,0,1))
  let recovery=highSpeed*smooth(clamp((Math.abs(beta)-.055)/.105,0,1))
  if(steer*yawRate<=0||Math.abs(steer)<.12)recovery=Math.max(recovery,
   highSpeed*smooth(clamp((Math.abs(yawRate)-cap*.84)/.32,0,1)))
- let blend=Math.max(highway,recovery)*smooth(clamp(Math.max(Math.abs(steer)*1.4,Math.abs(beta)*12,Math.abs(yawRate)/(cap+.01))-.12,0,1))
+ let blend=Math.max(highway,recovery,assist*.9)*smooth(clamp(Math.max(Math.abs(steer)*1.4,Math.abs(beta)*12,Math.abs(yawRate)/(cap+.01))-.12,0,1))
  yawAccel+=(original*(1-blend)+correction*blend)*(1-drift)*(1-spin)}
  // Settle rotation during a powered rollback without forcing a heading.
  if(speed<0)yawAccel-=exitGrip*(1-drift)*yawRate*3.5
@@ -679,7 +690,9 @@ function drive(axis,gas,brake,hand){
  }else if(Math.abs(off)>width+1.65){
  let s=Math.sign(off),impact=Math.abs(speed*Math.sin(heading)+side*Math.cos(heading))
  damage=clamp(damage+.03+impact*.014,0,1)
+ const entrySpeed=Math.hypot(speed,side)
  off=s*(width+.74);side=yawRate=0;heading=-s*.14;speed*=clamp(.64-impact*.022,.16,.63)
+ if(recording)trace('IMPACT verge '+Math.round(entrySpeed*2.23694)+' to '+Math.round(speed*2.23694)+' mph')
  if(county&&job)job.loss+=25
  hits++;note('IMPACT   /   DAMAGE '+Math.round(100*damage)+'%');beep(95)}
  if(sector<2&&pos>=r.len*(sector+1)/3){sector++;note('SPLIT '+sector+'    '+fmt(time));beep(850)}
@@ -1177,7 +1190,7 @@ function draw(){
  poly(gold,0,0,490,0,367,540,0,540)
  poly(ink,0,0,483,0,360,540,0,540)
  for(let i=0;i<3;i++){let x=41+i*10;poly(gold,x,43,x+6,21,x+12,21,x+6,43)}
- txt('NORTH MAINE    /    3.1.8',87,33,18,gray)
+ txt('NORTH MAINE    /    3.1.9',87,33,18,gray)
  txt('TIMBERLINE',36,92,82,white,'left',true);txt('RALLY',36,169,94,gold,'left',true)
  car(id,661,253,-.23,372)
  button(552,106,385,60,'PINE RIDGE VALLEY   /   DRIVE',()=>enterCounty(true),teal,23)
@@ -1197,7 +1210,7 @@ function draw(){
  if(!storage)txt('SAVING UNAVAILABLE',685,34,22,red)
  }else if(page==='updates'){
  header('GAME UPDATES',()=>go('menu'))
- txt('ANDROID   /   INSTALLED  3.1.8',42,148,23,teal)
+ txt('ANDROID   /   INSTALLED  3.1.9',42,148,23,teal)
  txt(updateText,42,213,33,white)
  txt('Updates come from the Timberline GitHub repository.',42,284,24,gray)
  txt('Android will ask before installing. You can keep playing offline.',42,320,24,gray)
@@ -1541,12 +1554,12 @@ function valleyWalls(collide,px,py){
    if(d<best){best=d;nx=x;ny=y}
   }
   if(best<1.6*1.6&&best>1e-10){
-   const d=Math.sqrt(best);collide(nx/d,ny/d,1.6-d)
+   const d=Math.sqrt(best);collide(nx/d,ny/d,1.6-d,"building")
   }
  }
  if(roadGap>5&&insideShape(tx,ty,VB.water[0])){
   const d=Math.hypot(tx-px,ty-py)
-  if(d>0)collide((px-tx)/d,(py-ty)/d,d+.02)
+  if(d>0)collide((px-tx)/d,(py-ty)/d,d+.02,"water")
  }
 }
 function tracePath(c,p){c.beginPath();c.moveTo(...p[0]);for(let j=1;j<p.length;j++)c.lineTo(...p[j])}
@@ -1880,22 +1893,29 @@ function moveTown(dt){
  const lead=travel*(.38*powerSlide*(1-swing)+.78*swing)
  const step=(heading+lead-camYaw)*(1-Math.exp(-dt*(5.7-2.1*swing)))
  camYaw+=clamp(step,-dt*3.6,dt*3.6)
- let bumped=false
- function collide(nx,ny,depth){
+ let bumped=false,hitType='',hardest=0
+ const before=recording?Math.hypot(vx,vy):0
+ function collide(nx,ny,depth,kind='boundary'){
  if(depth<=0)return
  tx+=nx*depth;ty+=ny*depth
  let closing=vx*nx+vy*ny
- if(closing<0){vx-=nx*closing;vy-=ny*closing;if(closing<-3)bumped=true}}
+ if(closing<0){vx-=nx*closing;vy-=ny*closing;if(closing<-3){
+  bumped=true
+  if(-closing>hardest){hardest=-closing;hitType=kind}
+ }}}
  collide(1,0,wallInset-tx);collide(-1,0,tx-(TW-wallInset));collide(0,1,wallInset-ty);collide(0,-1,ty-(TH-wallInset))
  if(inValley()){roadAt(tx,ty);valleyWalls(collide,oldX,oldY)}
  for(let b of obstacles){
  let dx=tx-clamp(tx,b.x,b.x+b.w),dy=ty-clamp(ty,b.y,b.y+b.h)
  if(dx*dx+dy*dy<2.25){let d=Math.hypot(dx,dy)
- if(d>0)collide(dx/d,dy/d,1.5-d)}}
- speed=dir*(vx*sin-vy*cos);if(reverse||bumped||Math.abs(speed)<1e-7)speed=Math.max(0,speed);side=vx*cos+vy*sin
+ if(d>0)collide(dx/d,dy/d,1.5-d,"obstacle")}}
+ speed=dir*(vx*sin-vy*cos);if(reverse)speed=Math.max(0,speed)
+ if(Math.abs(speed)<1e-7)speed=0
+ side=vx*cos+vy*sin
+ // Preserve the velocity tangent to an obstacle even if the nose points away.
+ if(recording&&bumped)trace('IMPACT '+hitType+' '+Math.round(before*2.23694)+' to '+Math.round(Math.hypot(speed,side)*2.23694)+' mph')
  contact-=dt
  if(county){countyStep(dt,bumped);if(!gym||page!=='race')return}else scoreSlide(dt,bumped)
- if(recording&&bumped)trace('IMPACT')
  if(bumped){clearSlip();yawRate*=.4;if(contact<=0){hits++;contact=.4;beep(102)}}
  for(let cone of cones)if(!cone.down&&(cone.x-tx)**2+(cone.y-ty)**2<2.3)cone.down=true
  const rearSkid=drift>.3&&!tread[2]&&!tread[3]&&Math.hypot(speed,side)>5

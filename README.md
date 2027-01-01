@@ -1,10 +1,10 @@
 # Timberline Rally
 
-## Android 3.1.8 · Handbrake exits
+## Android 3.1.9 · High-speed handling
 
-[Download the latest signed APK](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally.apk) · [Version 3.1.8](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally-3.1.8.apk) · [Build instructions and tests](android/README.md)
+[Download the latest signed APK](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally.apk) · [Version 3.1.9](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally-3.1.9.apk) · [Build instructions and tests](android/README.md)
 
-With traction and stability enabled, apply throttle after releasing the handbrake to pull the car toward its new heading. The GAS pad also allows more thumb movement before braking.
+High-speed steering, tire response and lift-off balance have been revised across all three cars. DEV summaries now identify impacts and speed changes.
 
 Open **Updates** on the main menu to check for new builds, download a verified APK and start the Android installer. Gameplay stays offline. Install manually if you are on 3.1.4 or earlier.
 
