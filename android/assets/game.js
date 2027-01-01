@@ -220,7 +220,7 @@ function assemble(seconds=120){
  if(isSliding(row))sliding++
  if(row[18]*row[15]<-.08)opposed++}
  let timings=frames.map(f=>f[2]).filter(x=>x>0).sort((a,b)=>a-b)
- return {format:'Timberline handling 1',version:'3.2.0',hz:120,firstTick:first,totalTicks:l.n,
+ return {format:'Timberline handling 1',version:'3.2.1',hz:120,firstTick:first,totalTicks:l.n,
  chassisSI:chassis.map(([mass,wheelbase,frontFraction,cgHeight],j)=>({mass,wheelbase,frontFraction,cgHeight,track:suspension[j][0]})),created:new Date().toISOString(),cars:cars.map(c=>c[0]),stages:stages.map(r=>r[0]),towns,
  viewport:[window.innerWidth,window.innerHeight,window.devicePixelRatio],
  summary:{seconds:rows.length/120,peakForwardMps:peak,slideSeconds:sliding/120,opposedInputYawSeconds:opposed/120,frameP95ms:timings[Math.floor(.95*timings.length)]||0,framesOver34ms:timings.filter(x=>x>34).length,flags:events.filter(e=>e[2]==='FLAG').map(e=>e[0])},
@@ -728,7 +728,8 @@ function car(k,x,y,yaw,z){
  sprite(k*35+15+step,0,0,z);g.restore()}
 // Match the original time-trial foreshortening, then raise pitch five degrees.
 const chasePitch=Math.asin(.675)+5*Math.PI/180
-const CHASE={scale:22,depth:.021,y:365,pitch:Math.sin(chasePitch),up:Math.cos(chasePitch),car:126}
+const chaseDistance=1.2
+const CHASE={scale:22/chaseDistance,depth:.021/chaseDistance,y:365,pitch:Math.sin(chasePitch),up:Math.cos(chasePitch),car:126/chaseDistance}
 function chaseScale(d){return CHASE.scale/(1+CHASE.depth*d)}
 const bend=new Float32Array(124)
 // Use a single continuous outline per road layer. Sample on a fixed world grid
@@ -860,10 +861,10 @@ function world(p,o,menu=false){
  if(speed>5&&(slide||st!==1))for(let j=0;j<(save.low?6:15);j++){
  let t=(p*1.6+j)%20/20,h=hash(Math.floor((p*1.6+j)/20)*23+j),x=anchor+a*(18+t*(h%61))-yaw*(38+120*t),y=405+t*154,f=t*(25+h%45)
  g.globalAlpha=.42*(1-t);poly(st?'#eaf9ff':'#ffe4ba',x-f,y,x-f*.5,y-f*.53,x+f,y-f*.32,x+f*.4,y+f*.5);g.globalAlpha=1}}
- if(air){g.fillStyle='#09112566';g.beginPath();g.ellipse(anchor+air*10,375,23,34,yaw,0,6.284);g.fill()}
+ if(air){g.fillStyle='#09112566';g.beginPath();g.ellipse(anchor+air*10,375,23/chaseDistance,34/chaseDistance,yaw,0,6.284);g.fill()}
  car(id,anchor,CHASE.y,yaw,CHASE.car)
  if(!air&&(pedal>.15||drift>.22))for(let a=-1;a<=1;a+=2){
- let x=anchor+23*(a*.69*Math.cos(yaw)-2*Math.sin(yaw)),y=CHASE.y+16*(2*Math.cos(yaw)+a*.69*Math.sin(yaw))-13
+ let x=anchor+23/chaseDistance*(a*.69*Math.cos(yaw)-2*Math.sin(yaw)),y=CHASE.y+16/chaseDistance*(2*Math.cos(yaw)+a*.69*Math.sin(yaw))-13/chaseDistance
  box(x-6,y-2,12,5,'#ff3c16')}
  if(st===2&&!save.low){
  g.beginPath();g.fillStyle=white
@@ -1195,7 +1196,7 @@ function draw(){
  poly(gold,0,0,490,0,367,540,0,540)
  poly(ink,0,0,483,0,360,540,0,540)
  for(let i=0;i<3;i++){let x=41+i*10;poly(gold,x,43,x+6,21,x+12,21,x+6,43)}
- txt('NORTH MAINE    /    3.2.0',87,33,18,gray)
+ txt('NORTH MAINE    /    3.2.1',87,33,18,gray)
  txt('TIMBERLINE',36,92,82,white,'left',true);txt('RALLY',36,169,94,gold,'left',true)
  car(id,661,253,-.23,372)
  button(552,106,385,60,'PINE RIDGE VALLEY   /   DRIVE',()=>enterCounty(true),teal,23)
@@ -1215,7 +1216,7 @@ function draw(){
  if(!storage)txt('SAVING UNAVAILABLE',685,34,22,red)
  }else if(page==='updates'){
  header('GAME UPDATES',()=>go('menu'))
- txt('ANDROID   /   INSTALLED  3.2.0',42,148,23,teal)
+ txt('ANDROID   /   INSTALLED  3.2.1',42,148,23,teal)
  txt(updateText,42,213,33,white)
  txt('Updates come from the Timberline GitHub repository.',42,284,24,gray)
  txt('Android will ask before installing. You can keep playing offline.',42,320,24,gray)
@@ -2069,9 +2070,9 @@ function groundDepth(y,cy){
  return (cy-y)/(CHASE.scale*CHASE.pitch-(cy-y)*CHASE.depth)
 }
 function townView(){
- const cy=reverse?190:CHASE.y,cam=camYaw,half=66
+ const cy=reverse?190:CHASE.y,cam=camYaw,half=Math.ceil(66*chaseDistance)
  const far=groundDepth(0,cy),near=groundDepth(540,cy)
- const ppmView=save.low?8:12
+ const ppmView=(save.low?8:12)/chaseDistance
  const width=Math.ceil(960/chaseScale(far)*ppmView)+4,height=Math.ceil((far-near)*ppmView)+4
  if(!groundCanvas){
   groundCanvas=document.createElement('canvas')

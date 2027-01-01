@@ -1,10 +1,10 @@
-# Timberline Rally Android 3.2.0
+# Timberline Rally Android 3.2.1
 
 Landscape, offline Android WebView port. Use Android 8 or later with a current Android System WebView. The native updater contacts GitHub on demand. Gameplay and the WebView remain offline. Tap the pause icon for recovery, auto gas, sound and performance settings. Best times use WebView local storage.
 
 Build with Python 3 and cryptography installed. Run python3 pack.py /private/path/test.pem to generate an APK. The file is created if missing. Keep the signing key outside the source tree. This archive omits the signing key, so a self-built APK will require removing the existing test app first, which clears its records.
 
-Run python3 verify.py Timberline-Rally-3.2.0.apk for archive and signature checks. Run node check.cjs with @napi-rs/canvas installed for simulated driving and input checks. The package script uses the included classes.dex and emits the binary manifest.
+Run python3 verify.py Timberline-Rally-3.2.1.apk for archive and signature checks. Run node check.cjs with @napi-rs/canvas installed for simulated driving and input checks. The package script uses the included classes.dex and emits the binary manifest.
 
 The assets folder is self-contained. The optional sprites.cpp exporter uses the Linux 2.0 sources plus SDL2 to render the atlas. Compile with g++ sprites.cpp -l:libSDL2-2.0.so.0 -o sprites and pipe ./sprites into convert -size 960x4032 -depth 8 bgra:- assets/models.png. Barlow Condensed font license is in assets/OFL.txt.
 
@@ -225,3 +225,7 @@ Run `node stress.cjs assets/game.js` from android with @napi-rs/canvas installed
 | Light | Frost Hollow | 12.70 | 8.82 | 42.59 | 8 |
 
 Prioritize Pine Ridge Valley. Try caching a stitched local road texture, redrawing only when crossing its margin, then compare the same camera sweeps. Profile on Android before changing the default quality. Keep a separate long continuous WebView test for memory growth. The initial all-scenes Node run hit a process limit, so the isolated benchmark cannot establish long-session stability.
+
+## 3.2.1 — More road in view
+
+The chase camera is 20% farther back in every driving mode, with the same pitch, vehicle handling and controls as 3.2.0. The wider town view keeps the same ground buffer dimensions. Checked stage and town renders and passed check, valleytest, rotation, highway, terrain and pilot, including all nine stage and vehicle combinations.

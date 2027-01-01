@@ -1,10 +1,10 @@
 # Timberline Rally
 
-## Android 3.2.0 · Unified chase camera
+## Android 3.2.1 · Wider chase view
 
-[Download the latest signed APK](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally.apk) · [Version 3.2.0](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally-3.2.0.apk) · [Build instructions and tests](android/README.md)
+[Download the latest signed APK](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally.apk) · [Version 3.2.1](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally-3.2.1.apk) · [Build instructions and tests](android/README.md)
 
-All driving modes share the Time Trial perspective with a wider view and five more degrees of downward pitch. Reverse leaves extra room behind the car. See the Android notes for test results.
+The chase camera is 20% farther back across all driving modes. Camera pitch, controls and handling are unchanged from 3.2.0.
 
 Open **Updates** on the main menu to check for new builds, download a verified APK and start the Android installer. Gameplay stays offline. Install manually if you are on 3.1.4 or earlier.
 
