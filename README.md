@@ -1,8 +1,10 @@
 # Timberline Rally
 
-## Android 3.1.4 · Pedals and rolling shifts
+## Android 3.1.5 · In-game updates
 
-[Download the latest signed APK](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally.apk) · [Version 3.1.4](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally-3.1.4.apk) · [Build instructions and tests](android/README.md)
+[Download the latest signed APK](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally.apk) · [Version 3.1.5](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally-3.1.5.apk) · [Build instructions and tests](android/README.md)
+
+Open **Updates** on the main menu to check for new builds, download a verified APK and start the Android installer. Gameplay stays offline. Install 3.1.5 manually once if you have an earlier build.
 
 Hold GAS and slide left to add brake. Slide back to release it. Tap the lower E-BRAKE for a rear lock. In town you can select the opposite gear while moving and keep holding GAS through the change.
 

@@ -28,7 +28,7 @@ public final class Rally extends Activity {
         if (prefs.getBoolean("starting",false)) {
             recover("Startup was interrupted. Try compatibility mode.");
         } else {
-            status("Loading Timberline 3.1.4");
+            status("Loading Timberline 3.1.5");
             getWindow().getDecorView().post(() -> launch(prefs.getBoolean("compat",false)));
         }
     }
@@ -64,7 +64,7 @@ public final class Rally extends Activity {
         TextView text=new TextView(this);
         text.setTextColor(Color.WHITE);text.setGravity(Gravity.CENTER);
         text.setTextSize(16);text.setMaxLines(5);
-        text.setText("TIMBERLINE   /   3.1.4\n"+error);
+        text.setText("TIMBERLINE   /   3.1.5\n"+error);
         panel.addView(text);
         Button compat=new Button(this);compat.setText("Compatibility mode");
         compat.setOnClickListener(v->launch(true));panel.addView(compat);
@@ -109,7 +109,127 @@ public final class Rally extends Activity {
         }
     }
 
+    private static final String ROOT="https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/";
+    private static final String MIME="application/vnd.android.package-archive";
+    private static final Uri UPDATE=Uri.parse("content://com.nuentoter.timberline.updates/Timberline.apk");
+    private static File apk(Context c){return new File(c.getCacheDir(),"verified-update.apk");}
+    // Narrow, read-only URI grant to Android's package installer.
+    public static final class UpdateProvider extends ContentProvider {
+        public boolean onCreate(){return true;}
+        public String getType(Uri uri){return UPDATE.equals(uri)?MIME:null;}
+        public ParcelFileDescriptor openFile(Uri uri,String mode)throws FileNotFoundException{
+            if(!UPDATE.equals(uri)||!"r".equals(mode))throw new FileNotFoundException();
+            return ParcelFileDescriptor.open(apk(getContext()),ParcelFileDescriptor.MODE_READ_ONLY);
+        }
+        public android.database.Cursor query(Uri uri,String[] cols,String sel,String[] args,String order){
+            if(!UPDATE.equals(uri))return null;
+            if(cols==null)cols=new String[]{"_display_name","_size"};
+            android.database.MatrixCursor cursor=new android.database.MatrixCursor(cols);
+            android.database.MatrixCursor.RowBuilder row=cursor.newRow();
+            for(String col:cols){
+                if("_display_name".equals(col))row.add("Timberline.apk");
+                else if("_size".equals(col))row.add(apk(getContext()).length());
+                else row.add(null);
+            }
+            return cursor;
+        }
+        public Uri insert(Uri u,ContentValues v){throw new UnsupportedOperationException();}
+        public int delete(Uri u,String w,String[] a){throw new UnsupportedOperationException();}
+        public int update(Uri u,ContentValues v,String w,String[] a){throw new UnsupportedOperationException();}
+    }
+    private boolean busy,verified;
+    private String nextVersion,digest;
+    private int nextCode;
+    private void reportUpdate(WebView owner,String state,String text){
+        if(owner==game&&!isDestroyed())owner.evaluateJavascript("window.updateStatus("+
+            org.json.JSONObject.quote(state)+","+org.json.JSONObject.quote(text)+")",null);
+    }
+    private static void fetch(String name,int limit,OutputStream target)throws IOException{
+        java.net.HttpURLConnection conn=(java.net.HttpURLConnection)new java.net.URL(ROOT+name).openConnection();
+        conn.setInstanceFollowRedirects(false);conn.setUseCaches(false);
+        conn.setConnectTimeout(9000);conn.setReadTimeout(15000);
+        try{
+            if(conn.getResponseCode()!=200)throw new IOException();
+            try(InputStream in=conn.getInputStream()){
+                byte[] buffer=new byte[16384];int n;
+                while((n=in.read(buffer))!=-1){
+                    if((limit-=n)<0)throw new IOException();
+                    target.write(buffer,0,n);
+                }
+            }
+        }finally{conn.disconnect();}
+    }
+    private void checkUpdate(WebView w){
+        if(w!=game||busy)return;
+        busy=true;verified=false;nextVersion=null;
+        reportUpdate(w,"busy","Checking GitHub…");
+        new Thread(()->{
+            try{
+                ByteArrayOutputStream buf=new ByteArrayOutputStream();
+                fetch("update.json",4096,buf);
+                org.json.JSONObject info=new org.json.JSONObject(buf.toString("UTF-8"));
+                String version=info.getString("version"),hash=info.getString("sha256");
+                int code=info.getInt("code");
+                if(!version.matches("[0-9]{1,5}([.][0-9]{1,5}){2}")||!hash.matches("[0-9a-f]{64}")||code<1)throw new IOException();
+                int installed=getPackageManager().getPackageInfo(getPackageName(),0).versionCode;
+                runOnUiThread(()->{
+                    busy=false;
+                    if(code<=installed){reportUpdate(w,"current","You have the latest build.");return;}
+                    nextVersion=version;nextCode=code;digest=hash;
+                    reportUpdate(w,"available","Version "+version+" is available.");
+                });
+            }catch(Exception e){runOnUiThread(()->{busy=false;reportUpdate(w,"error","Could not check GitHub. Try again later.");});}
+        }).start();
+    }
+    private void downloadUpdate(WebView w){
+        if(w!=game||busy||nextVersion==null)return;
+        busy=true;verified=false;
+        reportUpdate(w,"busy","Downloading and verifying "+nextVersion+"…");
+        new Thread(()->{
+            File temp=null;
+            try{
+                temp=File.createTempFile("update-",".apk",getCacheDir());
+                java.security.MessageDigest sha=java.security.MessageDigest.getInstance("SHA-256");
+                try(java.security.DigestOutputStream out=new java.security.DigestOutputStream(new FileOutputStream(temp),sha)){
+                    fetch("Timberline-Rally-"+nextVersion+".apk",32*1024*1024,out);
+                }
+                if(!String.format(java.util.Locale.ROOT,"%064x",new java.math.BigInteger(1,sha.digest())).equals(digest))throw new SecurityException();
+                android.content.pm.PackageManager pm=getPackageManager();
+                int flags=android.content.pm.PackageManager.GET_SIGNATURES;
+                android.content.pm.PackageInfo local=pm.getPackageInfo(getPackageName(),flags);
+                android.content.pm.PackageInfo candidate=pm.getPackageArchiveInfo(temp.getPath(),flags);
+                if(candidate==null||!getPackageName().equals(candidate.packageName)||candidate.versionCode!=nextCode||
+                   nextCode<=local.versionCode||!nextVersion.equals(candidate.versionName)||local.signatures==null||
+                   local.signatures.length!=1||!java.util.Arrays.equals(local.signatures,candidate.signatures))throw new SecurityException();
+                if(!temp.renameTo(apk(this)))throw new IOException();
+                runOnUiThread(()->{busy=false;verified=true;reportUpdate(w,"ready","Verified "+nextVersion+". Ready to install.");});
+            }catch(Exception e){
+                runOnUiThread(()->{busy=false;reportUpdate(w,"error","Download or verification failed. Check again.");});
+            }finally{if(temp!=null)temp.delete();}
+        }).start();
+    }
+    private void installUpdate(WebView w){
+        if(w!=game||busy||!verified)return;
+        if(!apk(this).isFile()){reportUpdate(w,"error","Download expired. Check again.");return;}
+        try{
+            if(!getPackageManager().canRequestPackageInstalls()){
+                reportUpdate(w,"ready","Allow installs for Timberline, then tap Install again.");
+                startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,Uri.parse("package:"+getPackageName())));
+                return;
+            }
+            startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(UPDATE,MIME)
+                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+        }catch(RuntimeException e){reportUpdate(w,"ready","Installer unavailable. Check Android settings.");}
+    }
+
     public final class Bridge {
+        @JavascriptInterface public void updates(String action){
+            runOnUiThread(()->{
+                if("check".equals(action))checkUpdate(owner);
+                else if("download".equals(action))downloadUpdate(owner);
+                else if("install".equals(action))installUpdate(owner);
+            });
+        }
         final WebView owner; final boolean compat;
         Bridge(WebView view,boolean mode){owner=view;compat=mode;}
         @JavascriptInterface public void firstFrame(){

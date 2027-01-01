@@ -11,9 +11,11 @@ def h(*v):return struct.pack('<'+'H'*len(v),*v)
 def align(v):return v+b'\0'*(-len(v)%4)
 def leb(n):return bytes([n]) if n<128 else bytes([128|(n&127)])+leb(n>>7)
 pkg='com.nuentoter.timberline'
+VERSION='3.1.5'
+CODE=315
 def manifest():
  ns='http://schemas.android.com/apk/res/android'
- ids={'theme':0x1010000,'label':0x1010001,'name':0x1010003,'exported':0x1010010,'screenOrientation':0x101001e,'configChanges':0x101001f,'minSdkVersion':0x101020c,'targetSdkVersion':0x1010270,'versionCode':0x101021b,'versionName':0x101021c,'allowBackup':0x1010280,'hardwareAccelerated':0x10102d3}
+ ids={'theme':0x1010000,'label':0x1010001,'name':0x1010003,'exported':0x1010010,'authorities':0x1010018,'grantUriPermissions':0x101001b,'screenOrientation':0x101001e,'configChanges':0x101001f,'minSdkVersion':0x101020c,'targetSdkVersion':0x1010270,'versionCode':0x101021b,'versionName':0x101021c,'allowBackup':0x1010280,'hardwareAccelerated':0x10102d3}
  strings=list(ids)
  def idx(s):
   if s not in strings:strings.append(s)
@@ -32,8 +34,10 @@ def manifest():
  nsid=u(idx('android'),idx(ns))
  filt=tag('intent-filter',{},tag('action',{'name':'android.intent.action.MAIN'})+tag('category',{'name':'android.intent.category.LAUNCHER'}))
  act=tag('activity',{'name':'.Rally','exported':True,'screenOrientation':6,'configChanges':0x4a0},filt)
- app=tag('application',{'theme':0x01030007,'label':'Timberline Rally','allowBackup':False,'hardwareAccelerated':True},act)
- tree=tag('manifest',{'package':pkg,'versionCode':314,'versionName':'3.1.4'},tag('uses-sdk',{'minSdkVersion':26,'targetSdkVersion':35})+app)
+ provider=tag('provider',{'name':'.Rally$UpdateProvider','authorities':pkg+'.updates','exported':False,'grantUriPermissions':True})
+ permissions=b''.join(tag('uses-permission',{'name':'android.permission.'+p}) for p in ['INTERNET','REQUEST_INSTALL_PACKAGES'])
+ app=tag('application',{'theme':0x01030007,'label':'Timberline Rally','allowBackup':False,'hardwareAccelerated':True},act+provider)
+ tree=tag('manifest',{'package':pkg,'versionCode':CODE,'versionName':VERSION},tag('uses-sdk',{'minSdkVersion':26,'targetSdkVersion':35})+permissions+app)
  raw=b'';offset=[]
  for s in strings:
   offset.append(len(raw));raw+=h(len(s))+s.encode('utf-16le')+h(0)
@@ -83,5 +87,7 @@ if __name__=='__main__':
     z.writestr('assets/game.js','(function(){\n'+js+'\n})();')
    elif p.name!='index.html':z.write(p)
   z.writestr('assets/index.html',index)
- Path('Timberline-Rally-3.1.4.apk').write_bytes(sign(stream.getvalue(),Path(sys.argv[1])))
-
+ import json
+ apk=sign(stream.getvalue(),Path(sys.argv[1]))
+ Path(f'Timberline-Rally-{VERSION}.apk').write_bytes(apk)
+ Path('update.json').write_text(json.dumps(dict(version=VERSION,code=CODE,sha256=hashlib.sha256(apk).hexdigest()),indent=2)+chr(10))

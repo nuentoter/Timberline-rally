@@ -219,7 +219,7 @@ function assemble(seconds=120){
  if(isSliding(row))sliding++
  if(row[18]*row[15]<-.08)opposed++}
  let timings=frames.map(f=>f[2]).filter(x=>x>0).sort((a,b)=>a-b)
- return {format:'Timberline handling 1',version:'3.1.4',hz:120,firstTick:first,totalTicks:l.n,
+ return {format:'Timberline handling 1',version:'3.1.5',hz:120,firstTick:first,totalTicks:l.n,
  chassisSI:chassis.map(([mass,wheelbase,frontFraction,cgHeight],j)=>({mass,wheelbase,frontFraction,cgHeight,track:suspension[j][0]})),created:new Date().toISOString(),cars:cars.map(c=>c[0]),stages:stages.map(r=>r[0]),towns,
  viewport:[window.innerWidth,window.innerHeight,window.devicePixelRatio],
  summary:{seconds:rows.length/120,peakForwardMps:peak,slideSeconds:sliding/120,opposedInputYawSeconds:opposed/120,frameP95ms:timings[Math.floor(.95*timings.length)]||0,framesOver34ms:timings.filter(x=>x>34).length,flags:events.filter(e=>e[2]==='FLAG').map(e=>e[0])},
@@ -1097,6 +1097,20 @@ function markers(){
  box(-1.3,-.4,2.6,.8,Math.floor(time*7)%2?red:'#3989ff');g.restore()}
 }
 
+let updateState='idle',updateText=''
+window.updateStatus=(state,message)=>{
+ updateState=state;updateText=message;dirty=true
+}
+function updateAction(action){
+ if(updateState==='busy')return
+ window.updateStatus('busy','Connecting…')
+ try{window.Timberline.updates(action)}
+ catch(e){window.updateStatus('error','Updates require the Android app.')}
+}
+function openUpdates(){
+ go('updates')
+ if(updateState!=='ready'&&updateState!=='busy')updateAction('check')
+}
 function draw(){
  resolution()
  dirty=false;zones.length=0
@@ -1127,7 +1141,7 @@ function draw(){
  poly(gold,0,0,490,0,367,540,0,540)
  poly(ink,0,0,483,0,360,540,0,540)
  for(let i=0;i<3;i++){let x=41+i*10;poly(gold,x,43,x+6,21,x+12,21,x+6,43)}
- txt('NORTH MAINE    /    3.1.4',87,33,18,gray)
+ txt('NORTH MAINE    /    3.1.5',87,33,18,gray)
  txt('TIMBERLINE',36,92,82,white,'left',true);txt('RALLY',36,169,94,gold,'left',true)
  car(id,661,253,-.23,372)
  button(552,106,385,60,'PINE RIDGE VALLEY   /   DRIVE',()=>enterCounty(true),teal,23)
@@ -1142,8 +1156,21 @@ function draw(){
  button(396,454,185,60,'GYMKHANA',()=>choose(false,true),teal,24)
  button(591,454,166,60,save.mute?'SOUND OFF':'SOUND ON',()=>{save.mute=!save.mute;sound();persist()},slate,22)
  button(767,454,170,60,save.low?'LIGHT GFX':'FULL GFX',()=>{save.low=!save.low;persist()},slate,22)
+ button(605,360,188,58,'UPDATES',openUpdates,ink,22)
  button(805,360,132,58,recording?'REC':'DEV',openDev,recording?red:ink,22)
  if(!storage)txt('SAVING UNAVAILABLE',685,34,22,red)
+ }else if(page==='updates'){
+ header('GAME UPDATES',()=>go('menu'))
+ txt('ANDROID   /   INSTALLED  3.1.5',42,148,23,teal)
+ txt(updateText,42,213,33,white)
+ txt('Updates come from the Timberline GitHub repository.',42,284,24,gray)
+ txt('Android will ask before installing. You can keep playing offline.',42,320,24,gray)
+ if(updateState!=='busy'){
+ const ready=updateState==='ready',available=updateState==='available'
+ button(40,404,427,84,ready?'INSTALL UPDATE':available?'DOWNLOAD UPDATE':'CHECK AGAIN',
+   ()=>updateAction(ready?'install':available?'download':'check'),gold)
+ }
+ button(490,404,428,84,'BACK TO GAME',()=>go('menu'),slate)
  }else if(page==='garage'){
  header(gym?'GYMKHANA   /   ALDER FALLS':cup?'CHAMPIONSHIP':'TIME TRIAL',home)
  cars.forEach((v,j)=>{

@@ -3,3 +3,4 @@ For Timberline Rally, back up each completed development step to GitHub. Keep si
 https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally.apk
 
 Exclude private keys, credentials and personal handling recordings.
+Publish the generated update.json with both APKs in the same commit. Verify the version code and SHA-256 before and after publishing.
