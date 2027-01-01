@@ -41,7 +41,7 @@ function view(){
  else{TW=260;TH=232;mapId=o.town;obstacles=[];cones=[];paintTown()}
  }
  else if(o.reversedRoad){trip={road:st,d:1};backRoad(st)}}
- page='race';zones=[];id=o.car;tx=o.x;ty=o.y;heading=o.heading;camYaw=o.camera;pos=o.pos;off=o.offset;time=o.simTime;speed=o.speed;side=o.lateralSpeed;rpm=o.rpm;gear=o.gear;steer=o.rack;pedal=o.pedal;throttle=o.throttle;save.north=!!(o.flags&16);save.auto=!!(o.flags&4);reverse=!!o.reverse;air=o.air;ax=o.pitchAccel;rollG=o.rollG;drift=o.ebrake;roll=o.rollRad??0;pitch=o.pitchRad??0;heave=o.heaveM??0
+ page='race';zones=[];id=o.car;tx=o.x;ty=o.y;heading=o.heading;camYaw=o.camera;pos=o.pos;off=o.offset;time=o.simTime;speed=o.speed;side=o.lateralSpeed;rpm=o.rpm;gear=o.gear;steer=o.rack;pedal=o.pedal;throttle=o.throttle;save.north=!!(o.flags&16);save.tilt=!!(o.flags&512);save.auto=!!(o.flags&4);reverse=!!o.reverse;air=o.air;ax=o.pitchAccel;rollG=o.rollG;drift=o.ebrake;roll=o.rollRad??0;pitch=o.pitchRad??0;heave=o.heaveM??0
  if(gym)townView();else{world(pos,off);drawRoute(stages[st])}
  drivePad()
  if(contactIndex&&data.events[contactIndex-1][0]>o.tick){contactIndex=0;contacts.clear()}

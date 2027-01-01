@@ -12,3 +12,15 @@ for(let j=0;j<250;j++)drive(0,.7,0,0)
 fs.writeFileSync('/tmp/valley.txt',reportText(assemble()))
 recording=false
 console.log('map, click, cache, spawn, exports and centerlines passed',network.size)
+save.tilt=true;save.north=false
+place=0;dispatch();accept(-1);draw()
+assert(nearby.length&&nearby.every(m=>m.edges.length>=3&&m.floors>0))
+for(const name of ['FOLLOW','NORTH UP','ANGLED']){
+ pause();draw();tap(706,155);assert(cameraName()===name)
+ tap(169,149);assert(page==='race');draw()
+}
+for(let i=0;i<3;i++){
+ county=i!==0;place=i;gym=true;start();tx=72;ty=113;draw()
+ assert(nearby.length>0)
+}
+console.log('Three cameras and raised buildings passed')

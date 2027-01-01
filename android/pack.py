@@ -11,8 +11,8 @@ def h(*v):return struct.pack('<'+'H'*len(v),*v)
 def align(v):return v+b'\0'*(-len(v)%4)
 def leb(n):return bytes([n]) if n<128 else bytes([128|(n&127)])+leb(n>>7)
 pkg='com.nuentoter.timberline'
-VERSION='3.1.6'
-CODE=316
+VERSION='3.1.7'
+CODE=317
 def manifest():
  ns='http://schemas.android.com/apk/res/android'
  ids={'theme':0x1010000,'label':0x1010001,'name':0x1010003,'exported':0x1010010,'authorities':0x1010018,'grantUriPermissions':0x101001b,'screenOrientation':0x101001e,'configChanges':0x101001f,'minSdkVersion':0x101020c,'targetSdkVersion':0x1010270,'versionCode':0x101021b,'versionName':0x101021c,'allowBackup':0x1010280,'hardwareAccelerated':0x10102d3}
