@@ -1,10 +1,12 @@
 # Timberline Rally
 
-## Android 3.2.2 · Shorter e-brake slides
+## Android 3.2.3 · Compact driving HUD
 
-[Download the latest signed APK](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally.apk) · [Version 3.2.2](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally-3.2.2.apk) · [Build instructions and tests](android/README.md)
+[Download the latest signed APK](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally.apk) · [Version 3.2.3](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally-3.2.3.apk) · [Build instructions and tests](android/README.md)
 
-Holding the e-brake cuts stopping distance by roughly half on flat tarmac. The wider chase view and normal driving controls are unchanged.
+The smaller driving HUD gives you more room to see the road. Steering, braking, camera distance and touch zones are unchanged.
+
+[Stage preview](screenshots/stage-3.2.3.png) · [Town preview](screenshots/town-3.2.3.png)
 
 Open **Updates** on the main menu to check for new builds, download a verified APK and start the Android installer. Gameplay stays offline. Install manually if you are on 3.1.4 or earlier.
 

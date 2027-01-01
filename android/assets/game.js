@@ -220,7 +220,7 @@ function assemble(seconds=120){
  if(isSliding(row))sliding++
  if(row[18]*row[15]<-.08)opposed++}
  let timings=frames.map(f=>f[2]).filter(x=>x>0).sort((a,b)=>a-b)
- return {format:'Timberline handling 1',version:'3.2.2',hz:120,firstTick:first,totalTicks:l.n,
+ return {format:'Timberline handling 1',version:'3.2.3',hz:120,firstTick:first,totalTicks:l.n,
  chassisSI:chassis.map(([mass,wheelbase,frontFraction,cgHeight],j)=>({mass,wheelbase,frontFraction,cgHeight,track:suspension[j][0]})),created:new Date().toISOString(),cars:cars.map(c=>c[0]),stages:stages.map(r=>r[0]),towns,
  viewport:[window.innerWidth,window.innerHeight,window.devicePixelRatio],
  summary:{seconds:rows.length/120,peakForwardMps:peak,slideSeconds:sliding/120,opposedInputYawSeconds:opposed/120,frameP95ms:timings[Math.floor(.95*timings.length)]||0,framesOver34ms:timings.filter(x=>x>34).length,flags:events.filter(e=>e[2]==='FLAG').map(e=>e[0])},
@@ -939,32 +939,73 @@ function drawRoute(r){
  let a=Math.sin(heading),b=Math.cos(heading)
  poly(gold,u+11*a,v-11*b,u-7*b-7*a,v-7*a+7*b,u+7*b-7*a,v+7*a+7*b)
 }
+// In-drive surfaces stay smaller than the touch zones. Use arcs for older WebViews.
+const hudInk='#091420ca',hudTouch='#08152492',hudLine='#ffffff6b'
+function capsule(x,y,w,h,c,r=h/2){
+ g.beginPath();g.moveTo(x+r,y)
+ g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r)
+ g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath()
+ g.fillStyle=c;g.fill()
+}
+function hudKey(x,y,w,h,label,fn,width,color=white){
+ const cx=x+w/2,cy=y+h/2
+ capsule(cx-width/2,cy-22,width,44,hudInk)
+ if(label==='II'){
+  box(cx-8,cy-9,5,18,white);box(cx+3,cy-9,5,18,white)
+ }else txt(label,cx,cy,label==='+'||label==='−'?34:20,color,'center',true)
+ zones.push({x,y,w,h,fn})
+}
+function instruments(){
+ const x=recording?551:480
+ capsule(x-91,461,182,61,hudInk,19)
+ txt(displaySpeed(gym?Math.hypot(speed,side):speed),x-12,488,44,white,'right',true)
+ txt(unit(),x-5,493,17,white)
+ box(x+35,477,1,23,hudLine)
+ txt(gym&&reverse?'R':(save.manual?'M':'D')+gear,x+61,488,28,rpm>6800?red:teal,'center')
+ box(x-73,510,146,3,hudLine)
+ box(x-73,510,146*clamp(rpm/7500,0,1),3,rpm>6800?red:gold)
+ if(save.fps){
+  capsule(857,county&&!gym?129:84,80,29,hudInk)
+  txt((fps===null?'--':fps)+' FPS',897,county&&!gym?143:98,17,fps===null?white:fps>=55?teal:fps>=40?gold:red,'center')
+ }
+}
 function drivePad(){
- const tint='#0a1424bb'
- plate(14,356,294,141,tint,20)
- for(let sign of [-1,1]){
- let x=161+sign*93
- poly(steer*sign>.04?gold:white,x+sign*14,404,x-sign*4,386,x-sign*15,386,x+sign*3,404,x-sign*15,422,x-sign*4,422)}
- box(160,391,2,27,gray)
- box(42,456,238,4,'#ffffff62')
- box(161+119*Math.min(0,steer),455,119*Math.abs(steer),6,gold)
- plate(150+119*steer,444,22,28,gold,5)
- plate(663,382,126,129,held('hand')?gold:tint,15)
- txt('E-BRAKE',726,447,24,held('hand')?ink:white,'center',true)
- plate(663,298,126,76,tint,13)
- txt('BRAKE',726,325,21,white,'center',true)
- box(680,348,93,5,'#ffffff45')
- box(773-93*pedal,348,93*pedal,5,red)
- poly(red,673,350,682,343,682,357)
- plate(801,298,144,213,tint,15)
- txt(!gym&&save.auto?'COAST':'GAS',845,402,26,gold,'center',true)
- txt(Math.round(throttle*100)+'%',845,437,20,white,'center')
- txt('‹ BRAKE',845,340,18,pedal?red:white,'center',true)
- box(879-68*pedal,355,68*pedal,4,red)
- box(893,323,28,170,'#ffffff38')
- box(893,493-170*throttle,28,170*throttle,gold)
- for(let j=0;j<5;j++)box(923,322+42.5*j,9,2,white)
- box(884,490-170*throttle,39,6,white)
+ for(const sign of [-1,1]){
+  const x=161+sign*93,on=steer*sign>.04
+  capsule(x-34,370,68,68,on?'#101c27c9':hudTouch)
+  g.strokeStyle=on?gold:white;g.lineWidth=5
+  g.beginPath();g.moveTo(x-sign*6,390);g.lineTo(x+sign*8,404);g.lineTo(x-sign*6,418);g.stroke()
+ }
+ capsule(33,449,256,18,hudTouch)
+ box(42,456,238,3,hudLine);box(160,452,2,12,white)
+ box(161+119*Math.min(0,steer),456,119*Math.abs(steer),4,gold)
+ capsule(153+119*steer,446,16,24,gold,6)
+ const hand=held('hand')
+ capsule(675,306,102,55,hudTouch,18)
+ txt('BRAKE',726,328,21,white,'center',true)
+ box(685,346,82,4,hudLine);box(767-82*pedal,346,82*pedal,4,red)
+ capsule(670,402,112,90,hand?gold:hudTouch,29)
+ const fg=hand?ink:white
+ g.strokeStyle=fg;g.lineWidth=2.5
+ for(const side of [-1,1]){
+  const a=side<0?Math.PI:0
+  g.beginPath();g.arc(726,431,20,a-.83,a+.83);g.stroke()
+ }
+ g.beginPath();g.arc(726,431,14,0,Math.PI*2);g.stroke()
+ txt('!',726,431,21,fg,'center')
+ txt('E-BRAKE',726,468,20,fg,'center',true)
+ capsule(808,373,76,88,hudTouch,24)
+ txt(!gym&&save.auto?'COAST':'GAS',846,402,23,gold,'center',true)
+ txt(Math.round(throttle*100)+'%',846,433,18,white,'center')
+ if(pedal>.02&&held('gas')){
+  capsule(808,317,76,32,hudTouch)
+  txt('‹ BRAKE',846,333,17,pedal?red:white,'center',true)
+ }
+ capsule(889,306,44,204,hudTouch)
+ capsule(905,323,12,170,hudLine)
+ box(905,493-170*throttle,12,170*throttle,gold)
+ for(let j=0;j<5;j++)box(920,322+42.5*j,6,2,white)
+ capsule(897,490-170*throttle,28,6,white)
 }
 // County driving reuses the normal stage and free-drive physics.
 const towns=['PINE RIDGE VALLEY','COPPER HARBOR','FROST HOLLOW']
@@ -1132,29 +1173,30 @@ function countyBoard(){
 }
 function navHud(){
  if(!gym){
- plate(321,490,318,39,glass)
- txt(towns[trip.to]+(job?'   /   '+Math.ceil(remaining)+' S':''),480,509,21,gold,'center')
+ capsule(647,91,290,32,hudInk)
+ txt(towns[trip.to]+(job?'   /   '+Math.ceil(remaining)+' S':''),792,107,18,gold,'center')
  return}
  let target=marker()||(inValley()?waypoint:null),action='FREE ROAM'
  if(job){
  action=!job.phase?(job.escape?'CREW':'COLLECT'):job.haul&&job.phase===1?'EXIT':job.escape?(job.step<2?'GATE '+(job.step+1)+'/2':'HIDEOUT'):'DELIVER'
  if(dist(target)<7&&(!job.phase||!job.escape&&action==='DELIVER'))action='STOP HERE'}
- plate(164,12,356,81,glass)
- txt(job?action+'   /   '+target[2]:inValley()?(nearestStreet||'PINE RIDGE VALLEY').toUpperCase():towns[place],179,36,22,gold,'left',true)
- txt(target?Math.ceil(dist(target))+' M'+(!job?'   /   WAYPOINT':job.phase?'    •    '+Math.ceil(remaining)+' S':'    •    STOP AT RING'):'N / '+towns[adjacent(place,0)]+'    S / '+towns[adjacent(place,1)],179,68,18,white)
+ capsule(145,20,target?361:327,61,hudInk,16)
+ txt(job?action+'   /   '+target[2]:inValley()?(nearestStreet||'PINE RIDGE VALLEY').toUpperCase():towns[place],159,39,20,gold,'left',true)
+ txt(target?Math.ceil(dist(target))+' M'+(!job?'   /   WAYPOINT':job.phase?'    •    '+Math.ceil(remaining)+' S':'    •    STOP AT RING'):'N / '+towns[adjacent(place,0)]+'    S / '+towns[adjacent(place,1)],159,63,16,white)
  for(let p of target?[target]:gates){
  let x=inValley()?clamp(83+(p[0]-tx)*.19,24,142):20+p[0]*126/TW,y=inValley()?clamp(74+(p[1]-ty)*.19,22,127):18+p[1]*113/TH
- box(x-5,y-5,10,10,ink);box(x-4,y-4,8,8,teal)}
+ x=10+x*.81;y=9+y*.81;box(x-5,y-5,10,10,ink);box(x-4,y-4,8,8,teal)}
  if(target){
  let guide=inValley()&&routeLine.length>1?routeLine[Math.min(3,routeLine.length-1)]:target
  let angle=Math.atan2(guide[0]-tx,ty-guide[1])-camYaw
- g.save();g.translate(490,53);g.rotate(angle);poly(teal,0,-17,-12,12,0,6,12,12);g.restore()}
- button(531,12,146,81,job?'JOB INFO':'JOBS',()=>job?go('brief'):dispatch(),slate,23)
+ g.save();g.translate(478,50);g.rotate(angle);poly(teal,0,-17,-12,12,0,6,12,12);g.restore()}
+ hudKey(531,12,146,81,job?'JOB INFO':'JOBS',()=>job?go('brief'):dispatch(),104)
  if(pursuer){
  let gap=Math.hypot(tx-pursuer.x,ty-pursuer.y)
- plate(164,99,212,41,glass)
- txt(time<pursuer.ready?'HEAD START   '+Math.ceil(pursuer.ready-time):'PATROL   '+Math.ceil(gap)+' M',180,119,21,gap<15?red:white)
- box(inValley()?clamp(79+(pursuer.x-tx)*.19,20,137):16+pursuer.x*126/TW,inValley()?clamp(70+(pursuer.y-ty)*.19,18,122):14+pursuer.y*113/TH,9,9,Math.floor(time*6)%2?red:'#4da8ff')
+ capsule(145,86,187,31,hudInk)
+ txt(time<pursuer.ready?'HEAD START   '+Math.ceil(pursuer.ready-time):'PATROL   '+Math.ceil(gap)+' M',159,101,18,gap<15?red:white)
+ g.save();g.translate(10,9);g.scale(.81,.81)
+ box(inValley()?clamp(79+(pursuer.x-tx)*.19,20,137):16+pursuer.x*126/TW,inValley()?clamp(70+(pursuer.y-ty)*.19,18,122):14+pursuer.y*113/TH,9,9,Math.floor(time*6)%2?red:'#4da8ff');g.restore()
  }
 }
 function markers(){
@@ -1211,7 +1253,7 @@ function draw(){
  poly(gold,0,0,490,0,367,540,0,540)
  poly(ink,0,0,483,0,360,540,0,540)
  for(let i=0;i<3;i++){let x=41+i*10;poly(gold,x,43,x+6,21,x+12,21,x+6,43)}
- txt('NORTH MAINE    /    3.2.2',87,33,18,gray)
+ txt('NORTH MAINE    /    3.2.3',87,33,18,gray)
  txt('TIMBERLINE',36,92,82,white,'left',true);txt('RALLY',36,169,94,gold,'left',true)
  car(id,661,253,-.23,372)
  button(552,106,385,60,'PINE RIDGE VALLEY   /   DRIVE',()=>enterCounty(true),teal,23)
@@ -1231,7 +1273,7 @@ function draw(){
  if(!storage)txt('SAVING UNAVAILABLE',685,34,22,red)
  }else if(page==='updates'){
  header('GAME UPDATES',()=>go('menu'))
- txt('ANDROID   /   INSTALLED  3.2.2',42,148,23,teal)
+ txt('ANDROID   /   INSTALLED  3.2.3',42,148,23,teal)
  txt(updateText,42,213,33,white)
  txt('Updates come from the Timberline GitHub repository.',42,284,24,gray)
  txt('Android will ask before installing. You can keep playing offline.',42,320,24,gray)
@@ -1286,48 +1328,44 @@ function draw(){
  }else if(page==='race'){
  if(gym)townView();else{
  world(pos,off)
- plate(14,12,294,105,glass)
- txt(fmt(Math.max(.01,time+penalty)),30,45,38,white,'left',true)
- txt(Math.ceil(r.len-pos)+' M LEFT',30,83,20,gray)
- box(28,103,165,4,slate);box(28,103,165*pos/r.len,4,teal)
- button(849,12,96,81,'II',()=>go('pause'),ink,35)
+ capsule(19,19,224,72,hudInk,16)
+ txt(fmt(Math.max(.01,time+penalty)),33,41,29,white,'left',true)
+ txt(Math.ceil(r.len-pos)+' M LEFT',34,68,17,white)
+ box(34,81,115,3,hudLine);box(34,81,115*pos/r.len,3,teal)
+ hudKey(849,12,96,81,'II',()=>go('pause'),48)
  let j=r.turns.findIndex(b=>b[1]>pos)
  if(j>=0){
  let [a,b,k,e]=r.turns[j],d=Math.max(0,Math.ceil(a-pos)),n=r.turns[j+1]
  let grade=Math.max(e,Math.abs(k))
  if(d<260){
- plate(365,12,150,88,glass);txt(call(k),440,39,36,grade>3?gold:teal,'center',true)
- txt(d?d+' M':e>Math.abs(k)?'TIGHTENS':e<Math.abs(k)?'OPENS':'HOLD',440,79,21,white,'center')
- if(n&&n[0]-pos<220){plate(522,12,117,88,glass);txt(call(n[2]),580,39,28,gold,'center');txt(n[0]-b<22?'INTO':Math.ceil(n[0]-pos)+' M',580,77,20,white,'center')}
+ capsule(622,19,110,65,hudInk,16);txt(call(k),677,39,30,grade>3?gold:teal,'center',true)
+ txt(d?d+' M':e>Math.abs(k)?'TIGHTENS':e<Math.abs(k)?'OPENS':'HOLD',677,66,17,white,'center')
+ if(n&&n[0]-pos<220){capsule(739,19,95,65,hudInk,16);txt(call(n[2]),786,39,26,gold,'center');txt(n[0]-b<22?'INTO':Math.ceil(n[0]-pos)+' M',786,66,17,white,'center')}
  if(save.tips){
  let v=Math.round(3.6*Math.sqrt(.62*surface[st]*9.81*radius[grade]*r.grip[Math.floor((a+b)*.5)]))
  v=Math.min(v,Math.floor(c[2]*3.6))
- plate(365,102,150,32,glass);txt('GUIDE   '+displaySpeed(v/3.6)+' '+unit(),440,118,18,speed*3.6>v+6?gold:teal,'center')}}}
+ capsule(622,county?129:90,130,28,hudInk);txt('GUIDE   '+displaySpeed(v/3.6)+' '+unit(),687,county?143:104,16,speed*3.6>v+6?gold:teal,'center')}}}
  let m=Math.floor(pos),zone=r.zone[m],next=sections[st].find(a=>a[0]>pos&&a[0]-pos<135)
  let hazard=features[st].find(e=>e[1]>=pos&&e[0]<pos+115)
  let warning=air?'AIR   '+air.toFixed(1)+' M':hazard?hazard[2]+(hazard[0]>pos?'   '+Math.ceil(hazard[0]-pos)+' M':''):zone||(next?next[2]+'   '+Math.ceil(next[0]-pos)+' M':r[1])
- if(hazard||zone||next||air){plate(14,121,185,39,glass);txt(warning,29,140,21,hazard||air?gold:teal)}
+ if(hazard||zone||next||air){capsule(19,97,165,30,hudInk);txt(warning,33,112,17,hazard||air?gold:teal)}
  }
- plate(745,save.fps?146:177,200,save.fps?134:103,glass)
- txt(displaySpeed(gym?Math.hypot(speed,side):speed),759,217,52,white,'left',true)
- txt(unit(),837,222,18,gray);txt(gym&&reverse?'R':(save.manual?'M':'D')+gear,930,217,33,rpm>6800?red:teal,'right')
- box(761,255,167,7,slate);box(761,255,167*Math.min(1,rpm/7500),7,rpm>6800?red:gold)
+ instruments()
  let feel=burnout?'BURNOUT':gym&&powerSlide>.55&&Math.abs(side)>1&&Math.abs(yawRate)>1?'DONUT':powerSlide>.32&&Math.abs(side)>1.1?'DRIFT':air?'AIRBORNE':compression>.45?'LANDING':!gym&&Math.abs(off)>r.width[Math.floor(pos)]-.85?'OFF ROAD':drift>.24?'HANDBRAKE':slipPower>.1?'WHEELSPIN':Math.abs(rearSlip)>.12?'OVERSTEER':Math.abs(frontSlip)>.125&&speed>7&&Math.abs(yawRate)*speed<.85*surface[st]*9.81?'UNDERSTEER':'GRIP'
  if(feel!=='GRIP'||damage>.005){
- plate(14,283,270,46,glass);txt(feel,30,306,21,gold)
- txt(gym?Math.round(county?Math.atan2(Math.abs(side),Math.max(1,speed))*57.3:driftAngle)+'°':'DMG '+Math.round(100*damage)+'%',265,306,20,damage>.25?red:white,'right')}
+ capsule(24,291,198,34,hudInk);txt(feel,38,308,18,gold)
+ txt(gym?Math.round(county?Math.atan2(Math.abs(side),Math.max(1,speed))*57.3:driftAngle)+'°':'DMG '+Math.round(100*damage)+'%',208,308,17,damage>.25?red:white,'right')}
  if(save.manual&&!(gym&&reverse)){
- button(14,182,141,88,'−',()=>shift(gear-1),slate,45)
- button(165,182,143,88,'+',()=>shift(gear+1),slate,45)}
+ hudKey(14,182,141,88,'−',()=>shift(gear-1),76)
+ hudKey(165,182,143,88,'+',()=>shift(gear+1),76)}
 
- if(count>-.7){plate(423,150,114,100,glass);txt(count>0?Math.ceil(count):'GO',480,200,66,teal,'center',true)}
- if(flash>0){plate(335,144,290,52,glass);txt(msg,480,170,24,gold,'center')}
+ if(count>-.7){capsule(442,133,76,76,hudInk);txt(count>0?Math.ceil(count):'GO',480,171,48,teal,'center',true)}
+ if(flash>0){capsule(23,139,242,34,hudInk);txt(msg,144,156,20,gold,'center')}
  drivePad()
- if(recording)button(342,county&&!gym?421:453,119,53,logbook.n-lastFlag<120?'FLAGGED':'FLAG',()=>{lastFlag=logbook.n;trace('FLAG')},red,20)
+ if(recording)hudKey(342,county&&!gym?421:453,119,53,logbook.n-lastFlag<120?'FLAGGED':'FLAG',()=>{lastFlag=logbook.n;trace('FLAG')},92,red)
  if(county)navHud()
- if(inValley()&&job&&!pursuer){plate(164,96,256,34,glass);txt((nearestStreet||'OFF ROAD').toUpperCase(),178,113,19,white)}
- if(!gym)drawRoute(r)
- if(save.fps)txt((fps===null?'--':fps)+' FPS',843,169,21,fps===null?gray:fps>=55?teal:fps>=40?gold:red,'center')
+ if(inValley()&&job&&!pursuer){capsule(145,86,230,31,hudInk);txt((nearestStreet||'OFF ROAD').toUpperCase(),159,101,17,white)}
+ if(!gym){g.save();g.translate(22,10);g.scale(.7,.7);drawRoute(r);g.restore()}
  }else if(page==='pause'){
  header('PAUSED',()=>go('race'));
  txt((county?towns[place]+'    /    $'+(save.cash||0):gym?'ALDER FALLS    /    BEST '+(save['slide'+id]||0):r[0]+'    /    '+r[1])+'     •     '+Math.round(rpm)+' RPM',36,520,18,gray)
@@ -1885,13 +1923,13 @@ function scoreSlide(dt,hit){
 }
 function scoreHud(){
  let active=chain>1,turns=Math.floor(Math.abs(chainAngle)/6.2831853)
- plate(401,12,275,81,glass)
+ capsule(375,19,210,60,hudInk,16)
  let label=active?(turns?turns+(turns===1?' ROTATION':' ROTATIONS'):'DRIFT CHAIN'):receipt>0?(bank<0?'IMPACT':'BANKED'):'BEST CHAIN'
- txt(label,418,35,18,gray)
- txt(active?Math.floor(chain):receipt>0?Math.max(0,bank):save['slide'+id]||0,417,65,30,gold,'left',true)
+ txt(label,392,35,16,gray)
+ txt(active?Math.floor(chain):receipt>0?Math.max(0,bank):save['slide'+id]||0,392,58,26,gold,'left',true)
  if(active){
- txt('×'+Math.min(3,1+cleanTime*.2).toFixed(1),650,58,30,teal,'right',true)
- box(413,85,248*grace/.85,3,teal)}
+ txt('×'+Math.min(3,1+cleanTime*.2).toFixed(1),566,50,25,teal,'right',true)
+ box(390,73,180*grace/.85,3,teal)}
  else txt('PTS',655,63,18,gray,'right')
 }
 let plume
@@ -2130,22 +2168,24 @@ function townView(){
  townBuildings(cy)
  const yaw=heading-cam
  car(id,480,cy,yaw,CHASE.car)
- plate(14,12,138,126,glass)
+ g.save();g.translate(10,9);g.scale(.81,.81)
+ capsule(14,12,138,126,hudInk,8)
  if(!inValley())g.drawImage(mini,20,18,126,113)
  if(inValley()){
   zones.push({x:14,y:12,w:138,h:126,fn:()=>{mapZoom=false;go('valley')}})
-  plate(14,140,138,31,glass);txt('TAP FOR MAP',83,155,17,teal,'center')
   g.save();g.beginPath();g.rect(20,18,126,113);g.clip()
   box(20,18,126,113,'#1f3a34');g.translate(83,74);g.scale(.19,.19);g.translate(-tx,-ty)
   g.drawImage(mini,0,0,TW,TH)
   if(routeLine.length>1)lineOn(g,routeLine,teal,12)
   g.restore()
+  capsule(114,101,36,36,hudInk);txt('+',132,118,30,white,'center')
  }
  let x=inValley()?83:20+tx*126/TW,y=inValley()?74:18+ty*113/TH
  g.save();g.translate(x,y);g.rotate(heading);poly(gold,0,-9,-6,6,0,4,6,6);g.restore()
+ g.restore()
  if(!county&&(chain>1||receipt>0))scoreHud()
- button(849,12,96,81,'II',()=>go('pause'),ink,35)
- button(688,12,151,81,changing?(reverse?'TO DRIVE':'TO REV'):(reverse?'DRIVE':'REVERSE'),changeDirection,changing?teal:reverse?gold:slate,22)
+ hudKey(849,12,96,81,'II',()=>go('pause'),48)
+ hudKey(688,12,151,81,changing?(reverse?'TO DRIVE':'TO REV'):(reverse?'DRIVE':'REVERSE'),changeDirection,110,changing?teal:reverse?gold:white)
 }
 
 requestAnimationFrame(frame)
