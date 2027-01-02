@@ -244,7 +244,7 @@ function assemble(seconds=120){
  if(isSliding(row))sliding++
  if(row[18]*row[15]<-.08)opposed++}
  let timings=frames.map(f=>f[2]).filter(x=>x>0).sort((a,b)=>a-b)
- return {format:'Timberline handling 1',version:'3.3.0',hz:120,firstTick:first,totalTicks:l.n,
+ return {format:'Timberline handling 1',version:'3.3.1',hz:120,firstTick:first,totalTicks:l.n,
  chassisSI:chassis.map(([mass,wheelbase,frontFraction,cgHeight],j)=>({mass,wheelbase,frontFraction,cgHeight,track:suspension[j][0]})),created:new Date().toISOString(),cars:cars.map(c=>c[0]),stages:stages.map(r=>r[0]),towns,
  viewport:[window.innerWidth,window.innerHeight,window.devicePixelRatio],
  summary:{seconds:rows.length/120,peakForwardMps:peak,slideSeconds:sliding/120,opposedInputYawSeconds:opposed/120,frameP95ms:timings[Math.floor(.95*timings.length)]||0,framesOver34ms:timings.filter(x=>x>34).length,flags:events.filter(e=>e[2]==='FLAG').map(e=>e[0])},
@@ -399,7 +399,11 @@ function slipState(dt,hand,brake){
  const v=Math.hypot(speed,side)
  if(hand&&v>4)breakaway=.62
  else breakaway=Math.max(0,breakaway-dt)
- const launch=!hand&&gym&&Math.abs(steer)>.79&&throttle>.78&&!brake&&v<12
+ // A rolling correction must not reactivate the rear brake on a FWD car.
+ const aligned=steer*yawRate>=-.08
+ if(!save.raw&&frontDrive()&&!aligned)spinHold=0
+ const launch=!hand&&gym&&Math.abs(steer)>.79&&throttle>.78&&!brake&&v<12&&
+  (save.raw||!frontDrive()||aligned&&(spinHold>0||v<8.5&&exitWindow===0&&steer*side<.8))
  spinHold=clamp(spinHold+dt*(launch?5:-9),0,1)
  const intent=Math.max(spinHold,clamp(breakaway*4,0,1),v<24&&breakaway>0?powerSlide*throttle:0)
  return brake||air?0:intent
@@ -579,7 +583,11 @@ function drive(axis,gas,brake,hand){
   const bite=smooth(clamp((throttle-.16)/.74,0,1))*smooth(clamp(exitWindow/.45,0,1))
   exitGrip+=clamp(bite-exitGrip,-dt*10,dt*6)
  }
- const pull=exitGrip*(1-drift)*smooth(clamp((speed-2)/6,0,1))*
+ // When the car has pivoted past sideways, use total rolling speed
+ // to arm pickup. Forward speed alone is negative during a rollback.
+ const exitSpeed=exitGrip?Math.hypot(speed,side):0
+ const catchSlide=exitGrip*(1-drift)*smooth(clamp((Math.abs(side)-3)/4,0,1))
+ const pull=exitGrip*(1-drift)*smooth(clamp((exitSpeed-2)/6,0,1))*
   smooth(clamp((Math.abs(side)-.06*speed)/4,0,1))*clamp(friction,0,1)
  const spin=slipState(dt,hand,brake)*(1-pull)
  const scrub=lateralScrub(side)
@@ -670,6 +678,8 @@ function drive(axis,gas,brake,hand){
  yawAccel+=(original*(1-blend)+correction*blend)*(1-drift)*(1-spin)}
  // Settle rotation during a powered rollback without forcing a heading.
  if(speed<0)yawAccel-=exitGrip*(1-drift)*yawRate*3.5
+ // Dampen snap-back while the driver is powering out of a sideways slide.
+ if(exitGrip&&yawRate*side>0)yawAccel-=exitGrip*(1-drift)*smooth(clamp((Math.abs(side)-1)/3,0,1))*yawRate*22
  const boost=hand&&!air?locked:0
  const vBrake=boost?Math.hypot(speed,side):0
  // Keep the pivot possible within the shorter slide. Fade with speed
@@ -705,9 +715,9 @@ function drive(axis,gas,brake,hand){
  side=across*cs-forward*sn
  // Rotate the momentum vector toward the nose without adding kinetic
  // energy. The existing tire solver retains control of heading and yaw.
- if(pull>0&&speed>0){
+ if(pull>0&&(speed>0||Math.abs(side)>Math.abs(speed))){
   const slip=Math.atan2(side,speed)
-  const turn=clamp(slip*3,-1.03,1.03)*pull*dt
+  const turn=clamp(slip*3,-1.03-catchSlide,1.03+catchSlide)*pull*dt
   const c=Math.cos(turn),s=Math.sin(turn),v=speed
   speed=v*c+side*s
   side=side*c-v*s
@@ -1281,7 +1291,7 @@ function draw(){
  poly(gold,0,0,490,0,367,540,0,540)
  poly(ink,0,0,483,0,360,540,0,540)
  for(let i=0;i<3;i++){let x=41+i*10;poly(gold,x,43,x+6,21,x+12,21,x+6,43)}
- txt('NORTH MAINE    /    3.3.0',87,33,18,gray)
+ txt('NORTH MAINE    /    3.3.1',87,33,18,gray)
  txt('TIMBERLINE',36,113,82,white,'left',true);txt('PINE RIDGE VALLEY',41,175,31,teal)
  car(id,690,278,-.42,260)
  button(552,106,385,60,'PINE RIDGE VALLEY   /   DRIVE',()=>enterCounty(true),teal,23)
@@ -1301,7 +1311,7 @@ function draw(){
  if(!storage)txt('SAVING UNAVAILABLE',685,34,22,red)
  }else if(page==='updates'){
  header('GAME UPDATES',()=>go('menu'))
- txt('ANDROID   /   INSTALLED  3.3.0',42,148,23,teal)
+ txt('ANDROID   /   INSTALLED  3.3.1',42,148,23,teal)
  txt(updateText,42,213,33,white)
  txt('Updates come from the Timberline GitHub repository.',42,284,24,gray)
  txt('Android will ask before installing. You can keep playing offline.',42,320,24,gray)

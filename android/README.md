@@ -1,10 +1,10 @@
-# Timberline Rally Android 3.3.0
+# Timberline Rally Android 3.3.1
 
 Landscape, offline Android WebView port. Use Android 8 or later with a current Android System WebView. The native updater contacts GitHub on demand. Gameplay and the WebView remain offline. Tap the pause icon for recovery, auto gas, sound and performance settings. Best times use WebView local storage.
 
 Build with Python 3 and cryptography installed. Run python3 pack.py /private/path/test.pem to generate an APK. The file is created if missing. Keep the signing key outside the source tree. This archive omits the signing key, so a self-built APK will require removing the existing test app first, which clears its records.
 
-Run python3 verify.py Timberline-Rally-3.3.0.apk for archive and signature checks. Run node check.cjs with @napi-rs/canvas installed for simulated driving and input checks. The package script uses the included classes.dex and emits the binary manifest.
+Run python3 verify.py Timberline-Rally-3.3.1.apk for archive and signature checks. Run node check.cjs with @napi-rs/canvas installed for simulated driving and input checks. The package script uses the included classes.dex and emits the binary manifest.
 
 Run `sh build-models.sh` with g++ and ImageMagick to regenerate the packed vehicle and scenery atlas. The Barlow Condensed font license is in assets/OFL.txt.
 
@@ -268,3 +268,9 @@ Run `node fleet.cjs` to exercise touch selection, persistence writes, records an
 | Rockhopper | 6.28 | 10.4 m | 178° |
 
 All 26 automated suites passed. The automated driver completed 24 stage runs and 48 connecting road runs without impacts or spins. Town pickup and drop-off positions are simulated. The randomized audit ran 192,000 steps. No physical device performance measurement was made. The APK verifier now checks each 1 MiB chunk for larger packages.
+
+## 3.3.1 — Rolling corrections and handbrake exits
+
+With stability enabled, front-drive cars initiate donuts below 8.5 m/s with aligned steering and no pending handbrake recovery. A countersteer cancels the rear brake assist. The existing 12 m/s limit remains for sustaining the maneuver. For all eight vehicles, assisted throttle pickup now considers sideways velocity during rollback and damps rotation back toward the old heading. Raw mode and held handbrake strength are unchanged.
+
+Run `node countersteer.cjs` to test rolling corrections in both directions on the three front-drive cars and powered exits from a sideways rollback on all eight. These are synthetic inputs. The 26 existing suites also passed.

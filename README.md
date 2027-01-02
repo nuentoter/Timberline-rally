@@ -1,8 +1,10 @@
 # Timberline
 
-## Android 3.3.0 · Eight playable vehicles
+## Android 3.3.1 · Steering corrections and handbrake exits
 
-[Download the latest signed APK](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally.apk) · [Version 3.3.0](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally-3.3.0.apk) · [Build instructions and tests](android/README.md)
+[Download the latest signed APK](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally.apk) · [Version 3.3.1](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally-3.3.1.apk) · [Build instructions and tests](android/README.md)
+
+Assisted front-drive steering now separates countersteering from donut initiation. All eight vehicles get improved powered recovery after a handbrake slide.
 
 Choose County Drive and tap the car name on the job board. Use the garage arrows to find the Pip, Aster and Birch on page 2 and the Marten and Rockhopper on page 3. Tap your choice to save it across driving modes.
 
