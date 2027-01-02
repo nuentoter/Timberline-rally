@@ -1,6 +1,6 @@
 # Timberline • The 25-vehicle garage
 
-Eight vehicles are playable in 3.3.0. The other 17 are proposed designs. [Download the tuning sheet](vehicles.csv) for the full set of dimensions, suspension rates, drive splits, brake bias and steering limits. Values for new cars are starting points for the simulator. Speed is a gearing ceiling in mph. Power is measured at the wheels.
+Thirteen vehicles are playable in 3.4.0. The other 12 are proposed designs. [Download the tuning sheet](vehicles.csv) for the full set of dimensions, suspension rates, drive splits, brake bias and steering limits. Values for new cars are starting points for the simulator. Speed is a gearing ceiling in mph. Power is measured at the wheels.
 
 ![Original trio](../screenshots/garage-3.3.0-1.png)
 
@@ -28,7 +28,9 @@ Eight vehicles are playable in 3.3.0. The other 17 are proposed designs. [Downlo
 | Marten S | Short bed pickup | RWD | 1490 | 121 | 104 | 2.86 / 0.66 | An empty rear skips over bumps. Bed cargo improves launch grip. |
 | Rockhopper 2 | Two-door trail 4x4 | 4WD | 1630 | 121 | 91 | 2.41 / 0.78 | Tight trail turns and large body roll. Brake early before a downhill switchback. |
 
-## Wave 2 • Commuters and families • 13 total
+## Wave 2 • Playable in 3.4.0 • 13 total
+
+[Swiftwater GT](../screenshots/garage-3.4.0-3.png) · [Sedans and minivan](../screenshots/garage-3.4.0-4.png) · [Loft E](../screenshots/garage-3.4.0-5.png)
 
 | Model | Body | Drive | kg | kW | mph | Wheelbase / CG height (m) | Handling |
 |---|---|---|---:|---:|---:|---|---|

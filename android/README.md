@@ -1,10 +1,10 @@
-# Timberline Rally Android 3.3.1
+# Timberline Rally Android 3.4.0
 
 Landscape, offline Android WebView port. Use Android 8 or later with a current Android System WebView. The native updater contacts GitHub on demand. Gameplay and the WebView remain offline. Tap the pause icon for recovery, auto gas, sound and performance settings. Best times use WebView local storage.
 
 Build with Python 3 and cryptography installed. Run python3 pack.py /private/path/test.pem to generate an APK. The file is created if missing. Keep the signing key outside the source tree. This archive omits the signing key, so a self-built APK will require removing the existing test app first, which clears its records.
 
-Run python3 verify.py Timberline-Rally-3.3.1.apk for archive and signature checks. Run node check.cjs with @napi-rs/canvas installed for simulated driving and input checks. The package script uses the included classes.dex and emits the binary manifest.
+Run python3 verify.py Timberline-Rally-3.4.0.apk for archive and signature checks. Run node check.cjs with @napi-rs/canvas installed for simulated driving and input checks. The package script uses the included classes.dex and emits the binary manifest.
 
 Run `sh build-models.sh` with g++ and ImageMagick to regenerate the packed vehicle and scenery atlas. The Barlow Condensed font license is in assets/OFL.txt.
 
@@ -274,3 +274,19 @@ All 26 automated suites passed. The automated driver completed 24 stage runs and
 With stability enabled, front-drive cars initiate donuts below 8.5 m/s with aligned steering and no pending handbrake recovery. A countersteer cancels the rear brake assist. The existing 12 m/s limit remains for sustaining the maneuver. For all eight vehicles, assisted throttle pickup now considers sideways velocity during rollback and damps rotation back toward the old heading. Raw mode and held handbrake strength are unchanged.
 
 Run `node countersteer.cjs` to test rolling corrections in both directions on the three front-drive cars and powered exits from a sideways rollback on all eight. These are synthetic inputs. The 26 existing suites also passed.
+
+## 3.4.0 — Commuters and families
+
+The garage now contains 13 cars. Existing IDs, records and camera settings carry over. Drive the Swiftwater GT from page 3, the Regent 6, Oriole Hybrid and Hearth XL from page 4, and the Loft E from page 5. The Loft ignores sequential shifting without changing the saved preference for other vehicles. Its single-speed motor produces constant launch torque before reaching the power limit. Lift braking is stronger than in the hybrid. Regeneration is modeled as deceleration only. Battery range and fuel use are outside this release.
+
+The sprite exporter now stores one forward pose and 15 angled poses per model. The renderer mirrors these to give 31 headings. The decoded RGBA atlas falls from 14.94 MiB to 12.30 MiB. Rebuild with `sh build-models.sh`. Mirroring also flips small asymmetric details.
+
+| Model | 0–60 mph | 38 mph handbrake path | Final rotation |
+|---|---:|---:|---:|
+| Swiftwater GT | 3.89 s | 9.7 m | 179° |
+| Regent 6 | 5.23 s | 10.8 m | 181° |
+| Oriole Hybrid | 6.88 s | 10.0 m | 184° |
+| Hearth XL | 6.64 s | 10.6 m | 183° |
+| Loft E | 5.29 s | 10.2 m | 179° |
+
+Run `node fleet.cjs` for garage, acceleration, turning and lift tests. From 20 m/s, the first second off throttle removed an additional 0.70 m/s for the Oriole and 2.14 m/s for the Loft relative to identical runs with regeneration disabled. The 27 suites passed, including 39 stage runs, 78 connecting road runs and 312,000 randomized steps. Town pickup and drop-off coordinates are supplied by the test. Physical device performance remains unmeasured.

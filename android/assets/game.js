@@ -21,7 +21,17 @@ const fleet=[
  {name:'MARTEN S',body:'SHORT BED PICKUP',drive:'RWD',top:46.49,lock:39,wheel:16,tone:1.75,pivotDamping:.32,grip:[1,.95,.96],
   frame:[1490,2.86,.59,.66,0,121,1.63,.68],springs:[1.58,30000,34000,3450,2920,11600,8400,.56]},
  {name:'ROCKHOPPER 2',body:'TRAIL 4×4',drive:'4WD',top:40.68,lock:42,wheel:19,tone:1.7,pivotDamping:.59,grip:[1.07,.93,1.08],
-  frame:[1630,2.41,.53,.78,.50,121,1.19,.62],springs:[1.61,24000,23000,3220,2900,9100,7600,.61]}
+  frame:[1630,2.41,.53,.78,.50,121,1.19,.62],springs:[1.61,24000,23000,3220,2900,9100,7600,.61]},
+ {name:'SWIFTWATER GT',body:'SPORT HATCH',drive:'AWD',top:57.22,lock:39,wheel:13,tone:1.65,grip:[.96,1.06,.93],
+  frame:[1360,2.59,.57,.52,.55,174,1.16,.65],springs:[1.55,34000,30000,3450,2940,14300,11900,.45]},
+ {name:'REGENT 6',body:'EXECUTIVE SEDAN',drive:'RWD',top:61.24,lock:36,wheel:15.5,tone:1.8,pivotDamping:.26,grip:[.96,1,.98],
+  frame:[1700,2.95,.52,.53,0,183,1.66,.63],springs:[1.62,32000,30000,3660,3370,14500,12200,.54]},
+ {name:'ORIOLE HYBRID',body:'FAMILY SEDAN',drive:'FWD',top:48.73,lock:37,wheel:13.5,tone:1.35,hybrid:true,regen:.75,grip:[.97,.98,1],
+  frame:[1480,2.79,.58,.51,1,107,1.40,.66],springs:[1.57,25000,20000,3040,2310,11100,8800,.46]},
+ {name:'HEARTH XL',body:'SEVEN-SEAT MINIVAN',drive:'FWD',top:47.83,lock:38,wheel:17,tone:1.55,pivotDamping:.27,grip:[.97,.97,.99],
+  frame:[1900,3.06,.59,.66,1,149,1.86,.68],springs:[1.67,32000,30000,3850,3280,13800,11200,.6]},
+ {name:'LOFT E',body:'ELECTRIC HATCH',drive:'RWD',top:48.28,lock:40,wheel:14,tone:3.4,electric:true,regen:2.25,grip:[.98,1,.99],
+  frame:[1530,2.70,.48,.43,0,150,1.25,.60],springs:[1.57,32000,35000,3230,3450,13700,12500,.42]}
 ]
 const cars=fleet.map(p=>[p.name,p.drive,p.top])
 const frontDrive=()=>fleet[id].drive==='FWD',rearDrive=()=>fleet[id].drive==='RWD'
@@ -244,7 +254,7 @@ function assemble(seconds=120){
  if(isSliding(row))sliding++
  if(row[18]*row[15]<-.08)opposed++}
  let timings=frames.map(f=>f[2]).filter(x=>x>0).sort((a,b)=>a-b)
- return {format:'Timberline handling 1',version:'3.3.1',hz:120,firstTick:first,totalTicks:l.n,
+ return {format:'Timberline handling 1',version:'3.4.0',hz:120,firstTick:first,totalTicks:l.n,
  chassisSI:chassis.map(([mass,wheelbase,frontFraction,cgHeight],j)=>({mass,wheelbase,frontFraction,cgHeight,track:suspension[j][0]})),created:new Date().toISOString(),cars:cars.map(c=>c[0]),stages:stages.map(r=>r[0]),towns,
  viewport:[window.innerWidth,window.innerHeight,window.devicePixelRatio],
  summary:{seconds:rows.length/120,peakForwardMps:peak,slideSeconds:sliding/120,opposedInputYawSeconds:opposed/120,frameP95ms:timings[Math.floor(.95*timings.length)]||0,framesOver34ms:timings.filter(x=>x>34).length,flags:events.filter(e=>e[2]==='FLAG').map(e=>e[0])},
@@ -416,7 +426,7 @@ function contactForce(j,x,delta,drive,limit,stiffness,bite,dt,braking,fast=0){
  const track=suspension[id][0],vy=side+x*yawRate
  const ca=Math.cos(delta),sa=Math.sin(delta),mass=chassis[id][0]
  const step=dt*mass/wheelMass[id]
- const redline=cars[id][2]*gearFractions[gear]
+ const redline=cars[id][2]*driveRatio(gear)
  for(let i=j;i<j+2;i++){
   const vx=speed+(i===j?.5:-.5)*yawRate*track
   const rolling=vx*ca+vy*sa,cross=vy*ca-vx*sa
@@ -475,9 +485,10 @@ function resetBody(){
  heading=yawRate=side=steer=speed=drift=shiftTime=throttle=pedal=frontSlip=rearSlip=lockout=slipPower=0
  gear=1;rpm=1000;frontLoad=chassis[id][2];slide=false;trails=[]
 }
-function rpmFor(n){return speed*7500/(gearFractions[n]*cars[id][2])}
+function driveRatio(n){return fleet[id].electric?1:gearFractions[n]}
+function rpmFor(n){return speed*7500/(driveRatio(n)*cars[id][2])}
 function shift(n){
- if(shiftTime>0||n<1||n>5||gear===n)return
+ if(fleet[id].electric||shiftTime>0||n<1||n>5||gear===n)return
  if(rpmFor(n)>7700){note('DOWNSHIFT BLOCKED');return}
  gear=n;shiftTime=.073
 }
@@ -549,7 +560,7 @@ function drive(axis,gas,brake,hand){
  // The Lynx opens its front coupling here, leaving the front brakes free.
  if(!air&&!hand&&pedal>.88&&throttle>.88&&Math.hypot(speed,side)<1.25&&Math.abs(yawRate)<.6){
   burnout=true;gear=1;shiftTime=0;slide=true
-  const driven=frontDrive()?0:2,target=c[2]*gearFractions[1]*.96
+  const driven=frontDrive()?0:2,target=c[2]*driveRatio(1)*.96
   const spinSpeed=Math.min(target,Math.max(0,tread[driven])+dt*power*5/wheelMass[id])
   tread.fill(0);tread[driven]=tread[driven+1]=spinSpeed
   tireX.fill(0);tireY.fill(0);primed=true
@@ -561,10 +572,11 @@ function drive(axis,gas,brake,hand){
   return
  }
  burnout=false
- if(!save.manual){
+ if(fleet[id].electric){gear=1;shiftTime=0}
+ else if(!save.manual){
  if(rpmFor(gear)>7040&&gear<5)shift(gear+1)
  else if(gear>1&&rpmFor(gear-1)<(pedal>.15?6100:5480))shift(gear-1)}
- rpm=Math.max(950+throttle*1350,rpmFor(gear))
+ rpm=fleet[id].electric?Math.abs(rpmFor(gear)):Math.max(950+throttle*1350,rpmFor(gear))
  // Split longitudinal demands before limiting each axle's combined force.
  const idx=Math.floor(pos),width=r.width[idx],grade=gym?0:r.grade[idx],vertical=gym?0:(r.grade[idx+5]-r.grade[Math.max(0,idx-5)])*.1
  const verge=clamp((Math.abs(off)-width+.9)/1.4,0,1)
@@ -604,7 +616,11 @@ function drive(axis,gas,brake,hand){
  // AWD follows load transfer with the Lynx's 46% front split as the reference.
  const share=fleet[id].drive==='AWD'?clamp(split-.46+.2*.46+.8*frontLoad-.27*spin-.06*assist,.25,.63):split
  let torqueCurve=1-.25*((rpm-5350)/4300)**2
- let driveForce=(shiftTime>0||rpm>7500?0:throttle)*power*1000/mass*torqueCurve/(c[2]*gearFractions[gear]*.72)*(1-.33*damage)
+ let driveForce=(shiftTime>0||rpm>7500?0:throttle)*power*1000/mass*torqueCurve/(c[2]*driveRatio(gear)*.72)*(1-.33*damage)
+ // Single-speed motor has constant launch torque followed by a power limit.
+ const motor=fleet[id]
+ if(motor.electric)driveForce=throttle*Math.min(7.2,power*1000/(mass*Math.max(1,speed)))*clamp((motor.top-speed)/1.2,0,1)*(1-.33*damage)
+ if(motor.hybrid)driveForce+=throttle*1.15*clamp(1-speed/14,0,1)*(1-.33*damage)
  if(!save.raw&&spin<.1){let load=Math.abs(yawRate)*speed/(mu*9.81);driveForce=Math.min(driveForce,Math.min(F/(share||.001),R/(1-share||.001))*clamp(.99-.62*load*load*(1-spin),.21,.99))}
  if(assist)driveForce=Math.min(driveForce,(F+R)*(.99-.85*(rearDrive()?Math.sqrt(assist):assist)))
  if(highway){
@@ -614,6 +630,10 @@ function drive(axis,gas,brake,hand){
  driveForce=Math.min(driveForce,(F+R)*(.99-.80*corner*highway))
  }
  let engineBrake=(1-throttle)*(.34+1.33*rpm/7500+(rearDrive()?-.35:.85)*steeringLoad)*clamp(speed/3,-1,1)
+ if(motor.regen!==undefined){
+  const lift=motor.regen*(1-throttle)*(1-drift)*smooth(clamp(speed/5,0,1))
+  engineBrake=motor.electric?lift:engineBrake+lift
+ }
  let request=driveForce*(1-.45*smooth(clamp((pedal-.8)/.2,0,1)))-engineBrake,stop=pedal*11.8*(speed<0?-1:1)
  const brakingBias=clamp(bias+.48*(frontLoad-front),.56,.85)
  let fx=request*share-stop*brakingBias,rx=request*(1-share)-stop*(1-brakingBias)
@@ -645,7 +665,7 @@ function drive(axis,gas,brake,hand){
  primed=true
  fx=tireX[0]+tireX[1];rx=tireX[2]+tireX[3]
  wheelExcess=Math.max(0,Math.max(...tread)-Math.hypot(speed,side))
- rpm=Math.min(7600,Math.max(rpm,(speed+wheelExcess)*7500/(gearFractions[gear]*c[2])))
+ rpm=Math.min(7600,Math.max(rpm,(speed+wheelExcess)*7500/(driveRatio(gear)*c[2])))
  const sliding=Math.abs(Math.atan2(side,Math.max(speed,.1)))
  powerSlide=air?0:smooth(clamp((sliding-.07)/.20,0,1))*clamp(speed/3,0,1)
  if(air>0)fy=ry=fx=rx=slipPower=0
@@ -757,7 +777,7 @@ function poly(c,...pts){g.fillStyle=c;g.beginPath();g.moveTo(pts[0],pts[1]);for(
 function sprite(n,x,y,size){
  if(!atlas.naturalWidth)return
  const tree=n%35>30
- const cell=tree?fleet.length*31+Math.floor(n/35)*4+n%35-31:Math.floor(n/35)*31+n%35
+ const cell=tree?fleet.length*16+Math.floor(n/35)*4+n%35-31:Math.floor(n/35)*16+Math.abs(n%35-15)
  let u=cell%16*120,v=Math.floor(cell/16)*120
  if(tree){
  // Only columns 43..145 and rows 8..189 contain tree pixels.
@@ -778,6 +798,7 @@ function car(k,x,y,yaw,z){
  let dx=-lean*z*.017,dy=tilt*z*.019
  g.translate(dx*Math.cos(yaw)-dy*Math.sin(yaw),dy*Math.cos(yaw)+dx*Math.sin(yaw))
  }
+ if(step>0)g.scale(-1,1)
  sprite(k*35+15+step,0,0,z);g.restore()}
 // Street view. The exporter uses this same 40 degree projection.
 const chasePitch=40*Math.PI/180
@@ -999,7 +1020,7 @@ function instruments(){
  txt(displaySpeed(gym?Math.hypot(speed,side):speed),x-12,488,44,white,'right',true)
  txt(unit(),x-5,493,17,white)
  box(x+35,477,1,23,hudLine)
- txt(gym&&reverse?'R':(save.manual?'M':'D')+gear,x+61,488,28,rpm>6800?red:teal,'center')
+ txt(gym&&reverse?'R':fleet[id].electric?'EV':(save.manual?'M':'D')+gear,x+61,488,28,rpm>6800?red:teal,'center')
  box(x-73,510,146,3,hudLine)
  box(x-73,510,146*clamp(rpm/7500,0,1),3,rpm>6800?red:gold)
  if(save.fps){
@@ -1291,7 +1312,7 @@ function draw(){
  poly(gold,0,0,490,0,367,540,0,540)
  poly(ink,0,0,483,0,360,540,0,540)
  for(let i=0;i<3;i++){let x=41+i*10;poly(gold,x,43,x+6,21,x+12,21,x+6,43)}
- txt('NORTH MAINE    /    3.3.1',87,33,18,gray)
+ txt('NORTH MAINE    /    3.4.0',87,33,18,gray)
  txt('TIMBERLINE',36,113,82,white,'left',true);txt('PINE RIDGE VALLEY',41,175,31,teal)
  car(id,690,278,-.42,260)
  button(552,106,385,60,'PINE RIDGE VALLEY   /   DRIVE',()=>enterCounty(true),teal,23)
@@ -1311,7 +1332,7 @@ function draw(){
  if(!storage)txt('SAVING UNAVAILABLE',685,34,22,red)
  }else if(page==='updates'){
  header('GAME UPDATES',()=>go('menu'))
- txt('ANDROID   /   INSTALLED  3.3.1',42,148,23,teal)
+ txt('ANDROID   /   INSTALLED  3.4.0',42,148,23,teal)
  txt(updateText,42,213,33,white)
  txt('Updates come from the Timberline GitHub repository.',42,284,24,gray)
  txt('Android will ask before installing. You can keep playing offline.',42,320,24,gray)
@@ -1325,6 +1346,14 @@ function draw(){
  header(county?'COUNTY GARAGE':gym?'GYMKHANA':cup?'CHAMPIONSHIP':'TIME TRIAL',county?()=>go('dispatch'):home)
  garageTabs()
  const first=garagePage*3,visible=fleet.slice(first,first+3)
+ if(visible.length===1&&visible[0].electric){
+  txt('SINGLE SPEED',184,220,26,teal,'center')
+  txt('Instant torque',184,258,23,white,'center')
+  txt('No shifting',184,287,23,gray,'center')
+  txt('REGEN',773,220,26,teal,'center')
+  txt('Lift off the gas',773,258,23,white,'center')
+  txt('to slow down',773,287,23,gray,'center')
+ }
  visible.forEach((v,i)=>{
  const j=first+i,x=36+i*300+(3-visible.length)*150,q=j===id
  button(x,106,282,310,'',()=>{id=j;save.countyCar=id;persist()},slate)
@@ -1362,7 +1391,7 @@ function draw(){
  header(cup?'STAGE BRIEFING':'PICK A STAGE',()=>go('garage'))
  stages.forEach((s,j)=>{button(36,112+94*j,368,82,'0'+(j+1)+'    /    '+s[0],()=>{if(!cup)st=j},j===st?gold:slate)})
  txt(cup?'ALL THREE STAGES IN ORDER':'SINGLE STAGE',36,433,25,teal)
- txt(c[0]+'    /    '+(save.manual?'SEQ':'AUTO')+'    /    '+(save.raw?'NO TC':'TC'),36,481,28,white,'left',true)
+ txt(c[0]+'    /    '+(fleet[id].electric?'SINGLE SPEED':save.manual?'SEQ':'AUTO')+'    /    '+(save.raw?'NO TC':'TC'),36,481,28,white,'left',true)
  plate(430,112,492,283,slate);txt(r[1]+'    /    '+r.len+' M    /    +'+Math.round(r.climb)+' M',463,151,27)
  txt(features[st].filter(f=>f[2]==='JUMP').length+' JUMPS    /    BUMPS'+(st===1?'':'    /    RUTS'),463,183,18,gray)
  ;['GOLD','SILVER','BRONZE','PERSONAL BEST'].forEach((s,j)=>{
@@ -1398,7 +1427,7 @@ function draw(){
  if(feel!=='GRIP'||damage>.005){
  capsule(24,291,198,34,hudInk);txt(feel,38,308,18,gold)
  txt(gym?Math.round(county?Math.atan2(Math.abs(side),Math.max(1,speed))*57.3:driftAngle)+'°':'DMG '+Math.round(100*damage)+'%',208,308,17,damage>.25?red:white,'right')}
- if(save.manual&&!(gym&&reverse)){
+ if(save.manual&&!fleet[id].electric&&!(gym&&reverse)){
  hudKey(14,182,141,88,'−',()=>shift(gear-1),76)
  hudKey(165,182,143,88,'+',()=>shift(gear+1),76)}
 
@@ -1515,14 +1544,14 @@ function frame(t){
  advance(t)
  if(page==='race'){
  if(vol){
- let volume=save.mute?0:shiftTime>0?.03:.045+.059*throttle
+ let volume=save.mute?0:fleet[id].electric?.028*clamp(Math.abs(speed)/6+throttle,0,1):shiftTime>0?.03:.045+.059*throttle
  if(lastVolume!==volume)vol.gain.value=lastVolume=volume
  let hz=(rpm/60)*(fleet[id].tone)
  if(volume&&t-lastTone>=24&&(Math.abs(hz-lastHz)>.3||t-lastTone>80)){
  if(tireGain){
  tireGain.gain.setTargetAtTime(air?0:burnout?slipPower:Math.min(1.4,powerSlide*1.05+Math.abs(rearSlip)*.75),audio.currentTime,.065)
  tireFilter.frequency.setTargetAtTime(480+wheelExcess*54+speed*13,audio.currentTime,.08)}
- exhaust.frequency.setTargetAtTime(hz*.5,audio.currentTime,.039);exhaustLevel.gain.setTargetAtTime(.18+.38*throttle,audio.currentTime,.04);lastTone=t;lastHz=hz;engine.frequency.setTargetAtTime(hz,audio.currentTime,.022)}}
+ exhaust.frequency.setTargetAtTime(hz*.5,audio.currentTime,.039);exhaustLevel.gain.setTargetAtTime(fleet[id].electric?0:.18+.38*throttle,audio.currentTime,.04);lastTone=t;lastHz=hz;engine.frequency.setTargetAtTime(hz,audio.currentTime,.022)}}
  pacing(t)
  draw()
  }else if(dirty)draw()

@@ -6,7 +6,10 @@ void racer(P origin,float scale,float angle,int k,bool stop){
   {-1.85,1,1,1.50,-1.39,0xd75232},{-2.12,1,1,1.43,-.82,0x326ba5},
   {-2.34,1,1,1.29,-.59,0xd99636},{-1.60,.85,.86,1.56,-1.16,0x63c5ad},
   {-2.22,.96,1.06,1.44,-.87,0x9b475d},{-2.47,1,1.07,1.55,-2.00,0xb3c1c9},
-  {-2.56,1.03,1.12,1.71,-.38,0x276455},{-1.94,1.04,.94,1.85,-1.48,0xe7b050}};
+  {-2.56,1.03,1.12,1.71,-.38,0x276455},{-1.94,1.04,.94,1.85,-1.48,0xe7b050},
+  {-2.10,.97,1.02,1.42,-1.62,0x278ed6},{-2.54,1.04,1.15,1.47,-1.02,0x463348},
+  {-2.29,.97,1.09,1.49,-1.11,0xe8e1c8},{-2.66,1.05,1.10,1.84,-2.20,0x846345},
+  {-2.11,1.0,1.02,1.57,-1.56,0x95c344}};
  auto body=bodies[k];
  float sn=sinf(angle),cs=cosf(angle),tail=body.tail;
  auto at=[&](float x,float y,float z){
@@ -59,7 +62,31 @@ void racer(P origin,float scale,float angle,int k,bool stop){
  panel(-.68,back+.04,1.36,.41-back,z+.01,mixc(paint,white,25));
  for(float x:{-.71f,.67f})panel(x,back,.04,.5-back,z+.01,dark);
  rear(-.22,back-.015,z-.06,.44,.045,0x9c1520);
- if(k==5){
+ if(k==8){
+  panel(-.77,back-.11,1.54,.16,z+.02,dark);
+  panel(-.54,-.67,1.08,.88,z+.02,black);
+  panel(-.49,-.60,.98,.76,z+.03,0x344659);
+ }else if(k==9){
+  rear(-.90,tail,.40,1.80,.038,gray);
+  panel(-.86,tail+.04,1.72,.035,.89,gray);
+  for(float x:{-.72f,.68f})panel(x,back,.04,.5-back,z+.03,gray);
+  panel(-.58,-.28,1.16,.54,z+.03,black);
+ }else if(k==10){
+  panel(-.68,back+.04,1.36,.40-back,z+.02,0x273844);
+  panel(-.65,-.32,1.30,.05,z+.03,black);
+  rear(-.31,tail,.73,.62,.05,0x58cdda);
+ }else if(k==11){
+  for(float x:{-.65f,.59f})panel(x,back+.09,.06,2.44,z+.03,black);
+  for(float x:{-.92f,.77f})rear(x,tail,.45,.15,.86,0xc93324);
+  for(float x:{-.49f,-.24f,.01f,.26f})panel(x,back+.14,.035,2.17,z+.03,light);
+  for(int s:{-1,1})stroke(at(s*.9,-1.38,.9),at(s*.72,-1.37,z),scale*.06,trim);
+ }else if(k==12){
+  panel(-.73,back,1.46,.5-back,z+.03,black);
+  panel(-.61,back+.13,1.22,.24-back,z+.04,0x395463);
+  tri(at(-.61,.24,z+.05),at(.57,.24,z+.05),at(-.61,-.62,z+.05),0x517485);
+  rear(-.91,tail,.65,1.82,.055,0xff5a51);
+  rear(.44,tail,.16,.26,.1,black);
+ }else if(k==5){
   for(float x:{-.61f,.53f})panel(x,back+.06,.08,2.23,z+.09,black);
   for(float y:{-1.55f,.16f})panel(-.61,y,1.22,.068,z+.1,trim);
  }else if(k==6){
