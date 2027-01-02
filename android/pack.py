@@ -11,8 +11,8 @@ def h(*v):return struct.pack('<'+'H'*len(v),*v)
 def align(v):return v+b'\0'*(-len(v)%4)
 def leb(n):return bytes([n]) if n<128 else bytes([128|(n&127)])+leb(n>>7)
 pkg='com.nuentoter.timberline'
-VERSION='3.2.3'
-CODE=323
+VERSION='3.2.4'
+CODE=324
 def manifest():
  ns='http://schemas.android.com/apk/res/android'
  ids={'theme':0x1010000,'label':0x1010001,'name':0x1010003,'exported':0x1010010,'authorities':0x1010018,'grantUriPermissions':0x101001b,'screenOrientation':0x101001e,'configChanges':0x101001f,'minSdkVersion':0x101020c,'targetSdkVersion':0x1010270,'versionCode':0x101021b,'versionName':0x101021c,'allowBackup':0x1010280,'hardwareAccelerated':0x10102d3}
@@ -36,7 +36,7 @@ def manifest():
  act=tag('activity',{'name':'.Rally','exported':True,'screenOrientation':6,'configChanges':0x4a0},filt)
  provider=tag('provider',{'name':'.Rally$UpdateProvider','authorities':pkg+'.updates','exported':False,'grantUriPermissions':True})
  permissions=b''.join(tag('uses-permission',{'name':'android.permission.'+p}) for p in ['INTERNET','REQUEST_INSTALL_PACKAGES'])
- app=tag('application',{'theme':0x01030007,'label':'Timberline Rally','allowBackup':False,'hardwareAccelerated':True},act+provider)
+ app=tag('application',{'theme':0x01030007,'label':'Timberline','allowBackup':False,'hardwareAccelerated':True},act+provider)
  tree=tag('manifest',{'package':pkg,'versionCode':CODE,'versionName':VERSION},tag('uses-sdk',{'minSdkVersion':26,'targetSdkVersion':35})+permissions+app)
  raw=b'';offset=[]
  for s in strings:

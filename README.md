@@ -1,12 +1,14 @@
-# Timberline Rally
+# Timberline
 
-## Android 3.2.3 · Compact driving HUD
+## Android 3.2.4 · Street cars and a lower camera
 
-[Download the latest signed APK](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally.apk) · [Version 3.2.3](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally-3.2.3.apk) · [Build instructions and tests](android/README.md)
+[Download the latest signed APK](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally.apk) · [Version 3.2.4](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally-3.2.4.apk) · [Build instructions and tests](android/README.md)
 
-The smaller driving HUD gives you more room to see the road. Steering, braking, camera distance and touch zones are unchanged.
+The camera is 25% farther back and pitched down 40° from horizontal. The Finch, Lynx and Moose now have street styling and retain their existing handling.
 
-[Stage preview](screenshots/stage-3.2.3.png) · [Town preview](screenshots/town-3.2.3.png)
+[25-vehicle garage plan](docs/garage.md) · [Individual specifications](docs/vehicles.csv) · [Current garage](screenshots/garage-3.2.4.png)
+
+[Stage preview](screenshots/stage-3.2.4.png) · [Town preview](screenshots/town-3.2.4.png)
 
 Open **Updates** on the main menu to check for new builds, download a verified APK and start the Android installer. Gameplay stays offline. Install manually if you are on 3.1.4 or earlier.
 

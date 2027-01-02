@@ -1,0 +1,26 @@
+id,wave,name,body,drive,front_torque_pct,mass_kg,wheel_kw,gear_ceiling_mph,wheelbase_m,front_weight_pct,cg_height_m,track_m,front_brake_pct,town_lock_deg,front_spring_N_mm,rear_spring_N_mm,tires,handling
+0,0,Finch 16,Hot hatch,FWD,100,1030,135,105,2.44,62,0.51,1.48,68,41,28.2,20.2,Legacy,Quick parking turns and a light rear on lift. Runs wide under power.
+1,0,Lynx RS,Sport sedan,AWD,46,1285,202,114,2.56,55,0.49,1.56,64,41,35.2,30.2,Legacy,Fast launch and planted exits. Use it as the all-surface benchmark.
+2,0,Moose V8,Muscle coupe,RWD,0,1400,251,128,2.72,51,0.52,1.61,62,41,34.4,32.5,Legacy,Long power slides and a strong throttle response. Ease in the gas at corner exit.
+3,1,Pip 10,City hatch,FWD,100,820,48,82,2.29,61,0.50,1.40,67,43,16,12,Street,Tiny turning circle. Loses speed uphill and hops over sharp bumps.
+4,1,Aster LX,Compact sedan,FWD,100,1240,95,111,2.66,60,0.53,1.52,66,38,23,18,Street,Light initial response and gentle understeer. Easy to place in traffic.
+5,1,Birch Estate,Family wagon,AWD,60,1620,132,116,2.82,56,0.56,1.58,64,37,29,31,Street,Stable on long curves. A full trunk slows direction changes.
+6,1,Marten S,Short bed pickup,RWD,0,1490,121,104,2.86,59,0.66,1.58,68,39,30,34,Work,An empty rear skips over bumps. Bed cargo improves launch grip.
+7,1,Rockhopper 2,Two-door trail 4x4,4WD,50,1630,121,91,2.41,53,0.78,1.61,62,42,24,23,Trail,Tight trail turns and large body roll. Brake early before a downhill switchback.
+8,2,Swiftwater GT,Five-door hatch,AWD,55,1360,174,128,2.59,57,0.52,1.55,65,39,34,30,Sport,Pulls out of wet bends cleanly but scrubs speed at full lock.
+9,2,Regent 6,Executive sedan,RWD,0,1700,183,137,2.95,52,0.53,1.62,63,36,32,30,Street,Calm on the highway with a long predictable slide on throttle.
+10,2,Oriole Hybrid,Family sedan,FWD,100,1480,107,109,2.79,58,0.51,1.57,66,37,25,20,Street,Immediate low-speed pull and mild lift regeneration. Front tires saturate first.
+11,2,Hearth XL,Seven-seat minivan,FWD,100,1900,149,107,3.06,59,0.66,1.67,68,38,32,30,Street,Soft pitch under braking and a wide turn. Rear squat with passengers.
+12,2,Loft E,Electric hatch,RWD,0,1530,150,108,2.70,48,0.43,1.57,60,40,32,35,Street,Low roll and instant rear torque. Lift regeneration tightens the line.
+13,3,Spruce 4,Compact crossover,AWD,65,1510,122,112,2.67,58,0.63,1.58,66,39,27,24,AllSeason,Front-led response with rear traction on snow. Predictable body lean.
+14,3,Northstar,Three-row SUV,AWD,52,2110,193,117,2.98,54,0.71,1.70,65,36,38,36,AllSeason,Heavy initial turn and stable exits. Use a longer braking zone when loaded.
+15,3,Granite Crew,Crew cab pickup,4WD,45,2280,218,112,3.69,57,0.76,1.73,67,36,43,47,Trail,Strong loose-surface launches. Long wheelbase cuts inside tight bends.
+16,3,Ox 350,Long bed work truck,RWD,0,2720,237,99,4.07,60,0.81,1.80,69,34,54,68,Work,Slow yaw and a stiff unloaded rear. Cargo settles the ride but extends stops.
+17,3,Parcel 200,Panel van,FWD,100,1770,104,97,3.20,62,0.72,1.65,70,39,36,39,Work,Easy low-speed placement. Rear cargo reduces front bite on steep climbs.
+18,3,Timber Wolf,Four-door trail 4x4,4WD,50,2020,154,98,2.97,52,0.80,1.66,62,38,29,30,Trail,More stable than Rockhopper across ruts. Tall body takes time to settle.
+19,4,Kestrel R,Light roadster,RWD,0,985,128,128,2.32,50,0.44,1.49,61,40,28,27,Sport,Fast steering transitions. A small lift rotates it through a slalom.
+20,4,Meridian GT,Grand tourer,RWD,0,1740,302,159,2.88,51,0.48,1.66,63,35,43,40,Sport,Long-legged power and progressive breakaway. Needs room for tight hairpins.
+21,4,Falcon MR,Mid-engine sports car,RWD,0,1310,245,156,2.54,43,0.45,1.64,58,35,34,45,Sport,Strong drive off corners. Abrupt lift can spin the rear quickly.
+22,4,Boreal E,Electric sport sedan,AWD,40,2070,360,151,2.96,49,0.41,1.68,63,36,51,53,Sport,Hard straight-line launch. Low roll can disguise the mass in quick reversals.
+23,4,Switchback,Drift coupe,RWD,0,1260,205,132,2.57,53,0.50,1.55,64,49,34,36,Street,Extra countersteer range and short gearing for sustained linked slides.
+24,4,Firefly Club,Track coupe,RWD,0,1140,176,143,2.48,49,0.42,1.58,61,34,42,44,Sport,Precise on pavement. Short travel makes rough shortcuts a poor choice.

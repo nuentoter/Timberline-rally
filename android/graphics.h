@@ -2,9 +2,9 @@
 // Body sections are in metres, front along +y.
 void racer(P origin,float scale,float angle,int k,bool stop){
  float sn=sinf(angle),cs=cosf(angle),tail=k==0?-1.85f:k==1?-2.12f:-2.34f;
- auto at=[&](float x,float y,float z){return origin+P{x*cs+y*sn,(x*sn-y*cs)*.68f-z*.74f}*scale;};
- U paint=cars[k].paint,light=mixc(paint,white,68),dark=mixc(paint,ink,86);
- U trim=k==1?0xffea52:k==0?white:0x172536,black=0x0f1821;
+ auto at=[&](float x,float y,float z){return origin+P{x*cs+y*sn,(x*sn-y*cs)*.642788f-z*.766044f}*scale;};
+ U paint=k==0?0xd75232:k==1?0x326ba5:0xd99636,light=mixc(paint,white,68),dark=mixc(paint,ink,86);
+ U trim=mixc(paint,ink,130),black=0x0f1821;
  auto panel=[&](float x,float y,float w,float d,float z,U c){
  quad(at(x,y,z),at(x+w,y,z),at(x+w,y+d,z),at(x,y+d,z),c);};
  auto rear=[&](float x,float y,float z,float w,float h,U c){
@@ -24,10 +24,9 @@ void racer(P origin,float scale,float angle,int k,bool stop){
  quad(at(s,tail,.27),at(s,2,.27),at(s*.94,2,.84),at(s*.94,tail,.89),s*sn>0?dark:paint);
  quad(at(s,tail,.34),at(s,2,.34),at(s,2,.49),at(s,tail,.49),trim);}
  panel(-.96,tail,1.92,2-tail,.88,light);
- for(float x:{-.34f,.12f})panel(x,tail,.22,2-tail,.89,trim);
- panel(-.55,1.47,1.1,.23,.9,black);
- for(int i=0;i<4;i++)panel(-.48+i*.26,1.5,.17,.16,.91,gray);
- float z=k==2?1.27f:1.48f,back=k==0?-1.17f:-.81f;
+ // Stock hood and three cabin profiles.
+ for(float x:{-.74f,.72f})panel(x,1.29,.025,.64,.895,dark);
+ float z=k==0?1.5f:k==1?1.43f:1.29f,back=k==0?-1.39f:k==1?-.82f:-.59f;
  quad(at(-.89,1.28,.9),at(.89,1.28,.9),at(.72,.48,z),at(-.72,.48,z),0x254150);
  tri(at(-.85,1.24,.91),at(.48,1.24,.91),at(-.69,.54,z),0x547986);
  for(int s:{-1,1}){
@@ -38,7 +37,7 @@ void racer(P origin,float scale,float angle,int k,bool stop){
  rear(-.98,tail,.42,1.96,.36,black);
  rear(-.28,tail,.38,.56,.19,white);
  for(int j=0;j<6;j++)rear(-.23+j*.08,tail,.43,.045,.092,ink);
- for(int j=0;j<4;j++)rear(-.69+j*.31,tail,.09,.043,.17,black);
+ rear(-.09,tail,.68,.18,.06,gray);
  for(float x:{-.92f,.42f}){
  rear(x,tail,.5,.5,.22,stop?0xff3a1e:0xb11225);
  rear(x,tail,.63,.5,.07,stop?white:0xff7751);}
@@ -47,20 +46,20 @@ void racer(P origin,float scale,float angle,int k,bool stop){
  quad(at(-.84,back-.37,.89),at(.84,back-.37,.89),at(.72,back,z),at(-.72,back,z),0x142332);
  tri(at(-.8,back-.34,.92),at(.2,back,z),at(-.7,back,z),0x335164);
  panel(-.73,back,1.46,.5-back,z,paint);
- panel(-.61,back+.09,1.22,.39-back,z+.01,trim);
- for(float x:{-.71f,.63f})panel(x,back,.08,.5-back,z+.01,dark);
- for(float x:{-.82f,.54f})panel(x,1.33,.27,.43,.9,dark);
- // roof number, cut from the contrasting livery
- U mark=k==2?white:ink;
- panel(-.32,-.68,.13,.8,z+.02,mark);
- panel(.05,.02,.49,.12,z+.02,mark);
- quad(at(.39,.11,z+.02),at(.55,.11,z+.02),at(.21,-.68,z+.02),at(.05,-.68,z+.02),mark);
- panel(-.34,.24,.68,.21,z+.08,dark);
- rear(-.34,.24,z,.68,.08,ink);
- if(k!=2){
- for(float x:{-.68f,.55f})rear(x,tail+.11,.9,.12,.33,black);
- panel(-1,tail-.05,2,.31,1.23,black);
- panel(-1,tail+.14,2,.13,1.24,light);}
+ // Body-colour roof, rain channels, high-mounted stop lamp.
+ panel(-.68,back+.04,1.36,.41-back,z+.01,mixc(paint,white,25));
+ for(float x:{-.71f,.67f})panel(x,back,.04,.5-back,z+.01,dark);
+ rear(-.22,back-.015,z-.06,.44,.045,0x9c1520);
+ if(k==0){
+  stroke(at(-.56,back-.31,.97),at(.2,back-.3,1),scale*.035,black);
+ }else if(k==1){
+  panel(-.48,-.24,.96,.58,z+.02,0x142637);
+  panel(-.44,-.20,.88,.50,z+.03,0x294459);
+  tri(at(-.44,.30,z+.04),at(.4,.3,z+.04),at(-.44,.07,z+.04),0x466478);
+ }else{
+  panel(-.91,tail+.03,1.82,.065,.9,dark);
+  rear(-.68,tail,.16,.23,.09,gray);
+ }
 }
 void vehicle(int x,int y,int k,int z,int yaw,bool brake){
  racer({2.f*x,2.f*y-z*19.f},z*22.f,-.59f,k,brake);}

@@ -220,7 +220,7 @@ function assemble(seconds=120){
  if(isSliding(row))sliding++
  if(row[18]*row[15]<-.08)opposed++}
  let timings=frames.map(f=>f[2]).filter(x=>x>0).sort((a,b)=>a-b)
- return {format:'Timberline handling 1',version:'3.2.3',hz:120,firstTick:first,totalTicks:l.n,
+ return {format:'Timberline handling 1',version:'3.2.4',hz:120,firstTick:first,totalTicks:l.n,
  chassisSI:chassis.map(([mass,wheelbase,frontFraction,cgHeight],j)=>({mass,wheelbase,frontFraction,cgHeight,track:suspension[j][0]})),created:new Date().toISOString(),cars:cars.map(c=>c[0]),stages:stages.map(r=>r[0]),towns,
  viewport:[window.innerWidth,window.innerHeight,window.devicePixelRatio],
  summary:{seconds:rows.length/120,peakForwardMps:peak,slideSeconds:sliding/120,opposedInputYawSeconds:opposed/120,frameP95ms:timings[Math.floor(.95*timings.length)]||0,framesOver34ms:timings.filter(x=>x>34).length,flags:events.filter(e=>e[2]==='FLAG').map(e=>e[0])},
@@ -741,15 +741,15 @@ function car(k,x,y,yaw,z){
  g.translate(dx*Math.cos(yaw)-dy*Math.sin(yaw),dy*Math.cos(yaw)+dx*Math.sin(yaw))
  }
  sprite(k*35+15+step,0,0,z);g.restore()}
-// Match the original time-trial foreshortening, then raise pitch five degrees.
-const chasePitch=Math.asin(.675)+5*Math.PI/180
-const chaseDistance=1.2
+// Street view. The exporter uses this same 40 degree projection.
+const chasePitch=40*Math.PI/180
+const chaseDistance=1.5
 const CHASE={scale:22/chaseDistance,depth:.021/chaseDistance,y:365,pitch:Math.sin(chasePitch),up:Math.cos(chasePitch),car:126/chaseDistance}
 function chaseScale(d){return CHASE.scale/(1+CHASE.depth*d)}
-const bend=new Float32Array(124)
+const bend=new Float32Array(156)
 // Use a single continuous outline per road layer. Sample on a fixed world grid
 // so road markings and gravel do not jump when the camera crosses a metre.
-const sx=new Float32Array(64),sy=new Float32Array(64),sw=new Float32Array(64),sf=new Float32Array(64),sm=new Int32Array(64)
+const sx=new Float32Array(80),sy=new Float32Array(80),sw=new Float32Array(80),sf=new Float32Array(80),sm=new Int32Array(80)
 function strip(n,left,right,col,from=0,to=n-1){
  if(to<=from)return
  g.beginPath()
@@ -760,8 +760,8 @@ function strip(n,left,right,col,from=0,to=n-1){
 function terrain(r,p,o,cam,anchor,grass,leaf,dirt,tarmac,edge,base,elevation){
  box(0,0,960,540,grass)
  let step=save.low?4:2,n=0
- let top=Math.ceil((p+94)/step)*step
- for(let m=top;m>=p-13;m-=step){
+ let top=Math.ceil((p+124)/step)*step
+ for(let m=top;m>=p-20;m-=step){
  let d=m-p,f=chaseScale(d)
  let x=anchor+(bend[m-base+20]+cam*d-o)*f
  sx[n]=x;sy[n]=CHASE.y-(CHASE.pitch*d+.49*elevation(m))*f
@@ -822,27 +822,27 @@ function world(p,o,menu=false){
  // Fractional camera origin removes the old whole-metre heading steps.
  let frac=p-base,k=r.curve[base],slope=-frac*k
  bend[20]=frac*frac*k*.47
- for(let i=21;i<=120;i++){
+ for(let i=21;i<=148;i++){
  let dk=r.curve[base+i-20]
  bend[i]=bend[i-1]+Math.tanh((slope+dk*.5)*.94)
  slope+=dk}
  slope=-frac*k
- for(let i=19;i>=5;i--){
+ for(let i=19;i>=0;i--){
  let dk=r.curve[Math.max(0,base+i-19)]
  bend[i]=bend[i+1]-Math.tanh((slope-dk*.5)*.94);slope-=dk}
  terrain(r,p,o,cam,anchor,grass,leaf,dirt,tarmac,edge,base,elevation)
 
 
  if(save.low)g.imageSmoothingEnabled=false
- for(let pass=save.low?1:0;pass<2;pass++)for(let i=107;i>=7;i--){
+ for(let pass=save.low?1:0;pass<2;pass++)for(let i=139;i>=0;i--){
  let m=base+i-20,d=m-p,f=chaseScale(d),x=anchor+(bend[i]+cam*d-o)*f,y=CHASE.y-(CHASE.pitch*d+.49*elevation(m))*f;w=r.width[Math.max(0,m)]
- if(pass&&(m===0||m===Math.floor(r.len/3)||m===Math.floor(r.len*2/3)||m===r.len))
+ if(pass&&!menu&&!county&&(m===0||m===Math.floor(r.len/3)||m===Math.floor(r.len*2/3)||m===r.len))
  for(let j=0;j<18;j++)box(x-w*f+j*w*f/9,y,w*f/9+1,.54*f,j%2?white:ink)
  for(let a=-1;a<=1;a+=2){
- let h=hash(m*19+a*71),event=a===1&&(m+16)%124<27
+ let h=hash(m*19+a*71),event=!menu&&!county&&a===1&&(m+16)%124<27
  if(!event)for(let j=save.low?2:3;j>=0;j--){
  let q=hash(h+134*j);if(q%4||(save.low&&q%12===4))continue
- let xx=x+a*(w+2.8+5.1*j+q%39*.1)*f,H=f*(4.5+q%47*.11)*clamp((d+13)*.28,0,1)
+ let xx=x+a*(w+2.8+5.1*j+q%39*.1)*f,H=f*(4.5+q%47*.11)*clamp((d+20)*.28,0,1)
  if(xx<-H*1.1||xx>960+H*.3||y-H>540||y+H*.44<0)continue
  if(!pass&&y<540)poly('#10203242',xx,y,xx+H*.32,y+.35*H,xx+H,y+.44*H,xx+H*.42,y+.025*H)
  else if(pass&&y>=-2&&xx>-H*.28&&xx<960+H*.30&&H>1)sprite(st*35+31+q%3,xx,y,H)}
@@ -1253,9 +1253,9 @@ function draw(){
  poly(gold,0,0,490,0,367,540,0,540)
  poly(ink,0,0,483,0,360,540,0,540)
  for(let i=0;i<3;i++){let x=41+i*10;poly(gold,x,43,x+6,21,x+12,21,x+6,43)}
- txt('NORTH MAINE    /    3.2.3',87,33,18,gray)
- txt('TIMBERLINE',36,92,82,white,'left',true);txt('RALLY',36,169,94,gold,'left',true)
- car(id,661,253,-.23,372)
+ txt('NORTH MAINE    /    3.2.4',87,33,18,gray)
+ txt('TIMBERLINE',36,113,82,white,'left',true);txt('PINE RIDGE VALLEY',41,175,31,teal)
+ car(id,690,278,-.42,260)
  button(552,106,385,60,'PINE RIDGE VALLEY   /   DRIVE',()=>enterCounty(true),teal,23)
  button(552,20,385,71,'COUNTY DRIVE    ›',()=>enterCounty(false),gold,31)
  ;['CHAMPIONSHIP','TIME TRIAL','RECORDS','HOW TO DRIVE'].forEach((s,i)=>{
@@ -1273,7 +1273,7 @@ function draw(){
  if(!storage)txt('SAVING UNAVAILABLE',685,34,22,red)
  }else if(page==='updates'){
  header('GAME UPDATES',()=>go('menu'))
- txt('ANDROID   /   INSTALLED  3.2.3',42,148,23,teal)
+ txt('ANDROID   /   INSTALLED  3.2.4',42,148,23,teal)
  txt(updateText,42,213,33,white)
  txt('Updates come from the Timberline GitHub repository.',42,284,24,gray)
  txt('Android will ask before installing. You can keep playing offline.',42,320,24,gray)
@@ -1292,12 +1292,12 @@ function draw(){
  txt('0'+(j+1),x+19,144,18,q?gold:gray)
  txt(v[0],x+141,145,34,q?gold:white,'center',true);car(j,x+141,260,-.58,212)
  txt(v[1]+'    /    '+displaySpeed(v[2])+' '+unit(),x+141,335,22,gray,'center')
- txt(['AGILE','STABLE','POWERFUL'][j],x+141,387,22,q?ink:teal,'center')})
+ txt(['HATCHBACK','SPORT SEDAN','V8 COUPE'][j],x+141,387,22,q?ink:teal,'center')})
  button(36,439,424,76,'DRIVING SETUP',()=>{setupReturn='garage';go('setup')})
  button(476,439,442,76,gym?'FREE DRIVE   >':'CONTINUE   >',()=>gym?start():go('select'),gold,32)
  }else if(page==='setup'){
  header('DRIVING SETUP',()=>go(setupReturn))
- ;[['manual','TRANSMISSION','AUTOMATIC','SEQUENTIAL'],['raw','TRACTION + STABILITY','ON','OFF'],['auto','AUTO GAS (RALLY)','OFF','ON'],['tips','CORNER SPEED GUIDE','OFF','ON']].forEach(([k,t,a,b],j)=>{
+ ;[['manual','TRANSMISSION','AUTOMATIC','SEQUENTIAL'],['raw','TRACTION + STABILITY','ON','OFF'],['auto','AUTO GAS (STAGES)','OFF','ON'],['tips','CORNER SPEED GUIDE','OFF','ON']].forEach(([k,t,a,b],j)=>{
  txt(t,44,143+j*79,26,white)
  for(let q=0;q<=1;q++)button(410+258*q,110+j*79,246,65,q?b:a,()=>{save[k]=!!q;persist()},!!save[k]===!!q?gold:slate,23)})
  button(36,440,432,74,'TOUCH CONTROLS',()=>{returnTo='setup';go('touch')},gold)
@@ -1316,7 +1316,7 @@ function draw(){
  button(36,443,886,71,'DONE',()=>go(returnTo),teal)
 
  }else if(page==='select'){
- header(cup?'RALLY BRIEFING':'PICK A STAGE',()=>go('garage'))
+ header(cup?'STAGE BRIEFING':'PICK A STAGE',()=>go('garage'))
  stages.forEach((s,j)=>{button(36,112+94*j,368,82,'0'+(j+1)+'    /    '+s[0],()=>{if(!cup)st=j},j===st?gold:slate)})
  txt(cup?'ALL THREE STAGES IN ORDER':'SINGLE STAGE',36,433,25,teal)
  txt(c[0]+'    /    '+(save.manual?'SEQ':'AUTO')+'    /    '+(save.raw?'NO TC':'TC'),36,481,28,white,'left',true)
@@ -2123,9 +2123,11 @@ function groundDepth(y,cy){
  return (cy-y)/(CHASE.scale*CHASE.pitch-(cy-y)*CHASE.depth)
 }
 function townView(){
- const cy=reverse?190:CHASE.y,cam=camYaw,half=Math.ceil(66*chaseDistance)
+ const cy=reverse?190:CHASE.y,cam=camYaw
  const far=groundDepth(0,cy),near=groundDepth(540,cy)
- const ppmView=(save.low?8:12)/chaseDistance
+ // Include the far corners when looking diagonally across a tile.
+ const half=Math.ceil(Math.hypot(far,480/chaseScale(far)))+3
+ const ppmView=save.low?4:6
  const width=Math.ceil(960/chaseScale(far)*ppmView)+4,height=Math.ceil((far-near)*ppmView)+4
  if(!groundCanvas){
   groundCanvas=document.createElement('canvas')
