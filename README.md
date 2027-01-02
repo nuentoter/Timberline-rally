@@ -1,14 +1,14 @@
 # Timberline
 
-## Android 3.5.0 · Nineteen playable vehicles
+## Android 3.6.0 · 25 playable vehicles
 
-[Download the latest signed APK](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally.apk) · [Version 3.5.0](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally-3.5.0.apk) · [Build instructions and tests](android/README.md)
+[Download the latest signed APK](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally.apk) · [Version 3.6.0](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally-3.6.0.apk) · [Build instructions and tests](android/README.md)
 
-The Spruce 4, Northstar, Granite Crew, Ox 350, Parcel 200 and Timber Wolf join the garage. Watch the bed when backing up. These six vehicles have separate front, center and rear contact checks against buildings and obstacles.
+Try the Kestrel R roadster, Meridian GT grand tourer, mid-engine Falcon MR, electric Boreal E, Switchback drift coupe and Firefly Club track coupe. The Switchback has the most steering lock in the garage. The Boreal E uses a single-speed AWD drivetrain with regenerative braking.
 
-Open County Drive and tap the vehicle name. Browse pages 5–7 to try the new cars. Tap a card to save your choice across modes.
+Open County Drive and tap the vehicle name. Browse pages 7–9 to try the new cars. Tap a card to save your choice across modes.
 
-[Vehicle plan](docs/garage.md) · [Crossovers and SUVs](screenshots/garage-3.5.0-5.png) · [Trucks and van](screenshots/garage-3.5.0-6.png) · [Timber Wolf](screenshots/garage-3.5.0-7.png)
+[Vehicle specs](docs/garage.md) · [Roadster and GT](screenshots/garage-3.6.0-7.png) · [Sports cars](screenshots/garage-3.6.0-8.png) · [Firefly Club](screenshots/garage-3.6.0-9.png)
 
 Open **Updates** on the main menu to check for new builds, download a verified APK and start the Android installer. Gameplay stays offline. Install manually if you are on 3.1.4 or earlier.
 

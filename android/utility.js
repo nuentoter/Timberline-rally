@@ -3,6 +3,7 @@ gym=true;county=false;st=1
 const townStep=moveTown,radii=[]
 for(id=13;id<fleet.length;id++){
  const car=fleet[id],turn=[]
+ if(!car.hull)continue
  for(const backing of [false,true]){
   start();moveTown=townStep
   obstacles=[{x:100,y:80,w:20,h:10}]

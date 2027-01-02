@@ -12,14 +12,16 @@ for(let j=0;j<fleet.length;j++){
  if(j===10)shot('garage4')
  if(j===13)shot('garage5')
  if(j===16)shot('garage6')
- if(j===18)shot('garage7')
+ if(j===20)shot('garage7')
+ if(j===22)shot('garage8')
+ if(j===24)shot('garage9')
 }
-tap(650,475);assert(page==='dispatch');tap(500,156);assert(page==='race'&&id===18)
-shot('wolf')
-home();draw();tap(120,405);assert(page==='records');tap(490,50);assert(garagePage===5)
+tap(650,475);assert(page==='dispatch');tap(500,156);assert(page==='race'&&id===24)
+shot('firefly')
+home();draw();tap(120,405);assert(page==='records');tap(490,50);assert(garagePage===7)
 home();choose(false,true);draw();tap(490,50);tap(470,235);tap(600,460)
-assert(page==='race'&&id===16)
-shot('ox')
+assert(page==='race'&&id===22)
+shot('boreal')
 moveTown=dt=>{heading+=yawRate*dt}
 for(id=0;id<cars.length;id++){
  start()
@@ -37,7 +39,7 @@ for(id=0;id<cars.length;id++){
  console.log(cars[id][0],(ticks/120).toFixed(2),path.toFixed(1),Math.round(heading*180/Math.PI))
 }
 // Match each electrified car against itself on the same flat surface.
-for(id of [10,12]){
+for(id of [10,12,22]){
  const profile=fleet[id],regen=profile.regen
  function coast(){
   start();gear=profile.electric?1:3;speed=20

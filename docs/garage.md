@@ -1,6 +1,6 @@
 # Timberline • The 25-vehicle garage
 
-Nineteen vehicles are playable in 3.5.0. The other six are proposed designs. [Download the tuning sheet](vehicles.csv) for the full set of dimensions, suspension rates, drive splits, brake bias and steering limits. Values for new cars are starting points for the simulator. Speed is a gearing ceiling in mph. Power is measured at the wheels.
+All 25 vehicles are playable in 3.6.0. [Download the tuning sheet](vehicles.csv) for the full set of dimensions, suspension rates, drive splits, brake bias and steering limits. Values for new cars are starting points for the simulator. Speed is a gearing ceiling in mph. Power is measured at the wheels.
 
 ![Original trio](../screenshots/garage-3.3.0-1.png)
 
@@ -51,7 +51,7 @@ Nineteen vehicles are playable in 3.5.0. The other six are proposed designs. [Do
 | Parcel 200 | Panel van | FWD | 1770 | 104 | 97 | 3.20 / 0.72 | Easy low-speed placement. Rear cargo reduces front bite on steep climbs. |
 | Timber Wolf | Four-door trail 4x4 | 4WD | 2020 | 154 | 98 | 2.97 / 0.80 | More stable than Rockhopper across ruts. Tall body takes time to settle. |
 
-## Wave 4 • Performance • 25 total
+## Wave 4 • Performance • Playable in 3.6.0 • 25 total
 
 | Model | Body | Drive | kg | kW | mph | Wheelbase / CG height (m) | Handling |
 |---|---|---|---:|---:|---:|---|---|
@@ -79,3 +79,16 @@ Nineteen vehicles are playable in 3.5.0. The other six are proposed designs. [Do
 ## 3.5.0 parking test
 
 At a controlled 4 m/s with full steering lock, the simulated center of the Spruce 4 traced a 4.24 m radius. The Timber Wolf measured 4.69 m, Northstar 5.01 m, Parcel 200 5.11 m, Granite Crew 6.19 m and Ox 350 7.20 m. Allow extra space for the corners of the body. Cargo weight remains a future change.
+
+## 3.6.0 performance tests
+
+Measured on the flat, obstacle-free test course using the packaged game logic. Each handbrake stop starts at 38 mph with full right lock.
+
+| Model | 0–60 mph (s) | Handbrake travel (m) | Rotation |
+|---|---:|---:|---:|
+| Kestrel R | 4.32 | 9.0 | 179° |
+| Meridian GT | 4.44 | 10.2 | 183° |
+| Falcon MR | 3.58 | 8.9 | 177° |
+| Boreal E | 3.15 | 10.4 | 180° |
+| Switchback | 4.69 | 10.0 | 178° |
+| Firefly Club | 3.84 | 8.8 | 178° |

@@ -12,7 +12,10 @@ void racer(P origin,float scale,float angle,int k,bool stop){
   {-2.11,1.0,1.02,1.57,-1.56,0x95c344},
   {-2.25,1,1.08,1.65,-1.77,0x568b80},{-2.64,1.08,1.21,1.84,-2.18,0x374f78},
   {-3.01,1.1,1.36,1.92,-1.03,0xbd4538},{-3.31,1.15,1.43,1.98,-.52,0xe9ae47},
-  {-2.71,1.05,1.24,2.16,-2.29,0xe8e4d2},{-2.49,1.08,1.15,1.92,-2.04,0x81864e}};
+  {-2.71,1.05,1.24,2.16,-2.29,0xe8e4d2},{-2.49,1.08,1.15,1.92,-2.04,0x81864e},
+  {-1.83,.88,.94,1.21,-.57,0xf6b829},{-2.39,1.03,1.19,1.32,-.96,0x155861},
+  {-2.18,1.03,1,1.18,-.41,0xe34527},{-2.44,1.02,1.13,1.42,-1.28,0xb1c7df},
+  {-2.14,.98,1.02,1.33,-.83,0x9956d0},{-1.95,.97,1,1.19,-.75,0xc8e33f}};
  auto body=bodies[k];
  float sn=sinf(angle),cs=cosf(angle),tail=body.tail;
  auto at=[&](float x,float y,float z){
@@ -41,7 +44,7 @@ void racer(P origin,float scale,float angle,int k,bool stop){
  panel(-.96,tail,1.92,2-tail,.88,light);
  // Hood and cabin.
  for(float x:{-.74f,.72f})panel(x,1.29,.025,.64,.895,dark);
- float z=k==0?1.5f:k==1?1.43f:1.29f,back=k==0?-1.39f:k==1?-.82f:-.59f;
+ float z=body.height,back=body.back;
  quad(at(-.89,1.28,.9),at(.89,1.28,.9),at(.72,.48,z),at(-.72,.48,z),0x254150);
  tri(at(-.85,1.24,.91),at(.48,1.24,.91),at(-.69,.54,z),0x547986);
  for(int s:{-1,1}){
@@ -65,7 +68,39 @@ void racer(P origin,float scale,float angle,int k,bool stop){
  panel(-.68,back+.04,1.36,.41-back,z+.01,mixc(paint,white,25));
  for(float x:{-.71f,.67f})panel(x,back,.04,.5-back,z+.01,dark);
  rear(-.22,back-.015,z-.06,.44,.045,0x9c1520);
- if(k==13||k==14){
+ if(k==19){
+  // Open cockpit with twin headrests and a windscreen frame.
+  panel(-.73,back,1.46,1.02,.96,black);
+  for(float x:{-.57f,.2f}){
+   panel(x,back+.1,.37,.49,1,0x78412d);
+   rear(x,back+.06,1,.37,.23,0x3b2630);
+   rear(x+.05,back+.04,1.22,.27,.12,black);
+  }
+  panel(-.76,.44,1.52,.07,z,gray);
+ }else if(k==20){
+  for(float x:{-.57f,.31f})panel(x,1.4,.26,.42,.91,trim);
+  panel(-.61,back+.1,1.22,1.18,z+.02,0x253443);
+  rear(-.9,tail,.73,1.8,.04,gray);
+  rear(-.68,tail,.16,.23,.09,gray);
+ }else if(k==21){
+  for(int j=0;j<7;j++)panel(-.63,tail+.23+j*.15,1.26,.095,.93,black);
+  for(float x:{-.93f,.71f})panel(x,tail+.12,.22,1.44,.98,dark);
+  rear(-.26,tail,.14,.52,.12,gray);
+ }else if(k==22){
+  panel(-.7,back,1.4,.46-back,z+.03,0x203142);
+  panel(-.63,back+.12,1.26,.24-back,z+.04,0x42576b);
+  rear(-.92,tail,.62,1.84,.065,0xff4935);
+  rear(.44,tail,.16,.26,.1,black);
+ }else if(k==23||k==24){
+  float h=k==24?1.29f:1.09f;
+  for(float x:{-.64f,.58f})rear(x,tail+.1,.88,.06,h-.88,black);
+  panel(-1,tail-.06,2,.25,h,k==24?black:dark);
+  if(k==24){
+   for(float x:{-.97f,.92f})panel(x,tail-.11,.06,.36,h+.06,trim);
+   panel(-.68,back+.02,1.36,.44-back,z+.04,black);
+   for(int j=-1;j<=1;j++)rear(j*.21-.03,tail,.13,.06,.2,black);
+  }else rear(-.81,tail,.16,.29,.14,gray);
+ }else if(k==13||k==14){
   for(float x:{-.69f,.61f})panel(x,back+.08,.08,.31-back,z+.05,black);
   panel(-.53,k==13?-.48:-1.56,1.06,k==13?.76:1.84,z+.03,0x233543);
   if(k==14)panel(-.54,-.48,1.08,.09,z+.04,trim);

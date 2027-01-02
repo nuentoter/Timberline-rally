@@ -44,7 +44,19 @@ const fleet=[
  {name:'PARCEL 200',body:'PANEL VAN',drive:'FWD',top:43.36,lock:39,wheel:17,tone:1.36,pivotDamping:.3,grip:[1,.95,.98],hull:[2.48,2.71,1.05],
   frame:[1770,3.20,.62,.72,1,104,1.95,.70],springs:[1.65,36000,39000,3900,3220,14800,11800,.71]},
  {name:'TIMBER WOLF',body:'FOUR-DOOR 4×4',drive:'4WD',top:43.81,lock:38,wheel:21,tone:1.75,pivotDamping:.54,grip:[1.09,.93,1.08],hull:[2.3,2.65,1.08],
-  frame:[2020,2.97,.52,.80,.50,154,1.65,.62],springs:[1.66,29000,30000,3630,3420,11800,9300,.7]}
+  frame:[2020,2.97,.52,.80,.50,154,1.65,.62],springs:[1.66,29000,30000,3630,3420,11800,9300,.7]},
+ {name:'KESTREL R',body:'LIGHT ROADSTER',drive:'RWD',top:57.22,lock:40,wheel:12,tone:2.25,pivotDamping:0.1,grip:[0.96, 1.06, 0.91],
+  frame:[985, 2.32, 0.5, 0.44, 0.0, 128, 1.12, 0.61],springs:[1.49, 28000, 27000, 2440, 2390, 12400, 11800, 0.36]},
+ {name:'MERIDIAN GT',body:'GRAND TOURER',drive:'RWD',top:71.08,lock:35,wheel:18,tone:1.35,pivotDamping:0.1,grip:[0.98, 1.07, 0.96],
+  frame:[1740, 2.88, 0.51, 0.48, 0.0, 302, 1.75, 0.63],springs:[1.66, 43000, 40000, 3980, 3770, 17300, 14400, 0.42]},
+ {name:'FALCON MR',body:'MID-ENGINE SPORTS CAR',drive:'RWD',top:69.74,lock:35,wheel:14,tone:2.15,pivotDamping:0.1,grip:[0.92, 1.09, 0.9],
+  frame:[1310, 2.54, 0.43, 0.45, 0.0, 245, 1.31, 0.58],springs:[1.64, 34000, 45000, 2790, 3760, 13600, 15300, 0.34]},
+ {name:'BOREAL E',body:'ELECTRIC SPORT SEDAN',drive:'AWD',top:67.50,lock:36,wheel:19,tone:3.8,pivotDamping:0.1,electric:true,regen:2.8,launch:11.5,grip:[0.98, 1.08, 0.96],
+  frame:[2070, 2.96, 0.49, 0.41, 0.4, 360, 1.76, 0.63],springs:[1.68, 51000, 53000, 4670, 4810, 19700, 17400, 0.39]},
+ {name:'SWITCHBACK',body:'DRIFT COUPE',drive:'RWD',top:59.01,lock:49,wheel:14,tone:1.9,pivotDamping:0.1,ratios:[0,.256,.395,.565,.764,1],grip:[0.96, 0.99, 0.93],
+  frame:[1260, 2.57, 0.53, 0.5, 0.0, 205, 1.32, 0.64],springs:[1.55, 34000, 36000, 3020, 2930, 11700, 14900, 0.44]},
+ {name:'FIREFLY CLUB',body:'TRACK COUPE',drive:'RWD',top:63.93,lock:34,wheel:13,tone:2.55,pivotDamping:0.1,grip:[0.87, 1.12, 0.86],
+  frame:[1140, 2.48, 0.49, 0.42, 0.0, 176, 1.21, 0.61],springs:[1.58, 42000, 44000, 3150, 3280, 17400, 16400, 0.3]}
 ]
 const cars=fleet.map(p=>[p.name,p.drive,p.top])
 const frontDrive=()=>fleet[id].drive==='FWD',rearDrive=()=>fleet[id].drive==='RWD'
@@ -267,7 +279,7 @@ function assemble(seconds=120){
  if(isSliding(row))sliding++
  if(row[18]*row[15]<-.08)opposed++}
  let timings=frames.map(f=>f[2]).filter(x=>x>0).sort((a,b)=>a-b)
- return {format:'Timberline handling 1',version:'3.5.0',hz:120,firstTick:first,totalTicks:l.n,
+ return {format:'Timberline handling 1',version:'3.6.0',hz:120,firstTick:first,totalTicks:l.n,
  chassisSI:chassis.map(([mass,wheelbase,frontFraction,cgHeight],j)=>({mass,wheelbase,frontFraction,cgHeight,track:suspension[j][0]})),created:new Date().toISOString(),cars:cars.map(c=>c[0]),stages:stages.map(r=>r[0]),towns,
  viewport:[window.innerWidth,window.innerHeight,window.devicePixelRatio],
  summary:{seconds:rows.length/120,peakForwardMps:peak,slideSeconds:sliding/120,opposedInputYawSeconds:opposed/120,frameP95ms:timings[Math.floor(.95*timings.length)]||0,framesOver34ms:timings.filter(x=>x>34).length,flags:events.filter(e=>e[2]==='FLAG').map(e=>e[0])},
@@ -498,7 +510,7 @@ function resetBody(){
  heading=yawRate=side=steer=speed=drift=shiftTime=throttle=pedal=frontSlip=rearSlip=lockout=slipPower=0
  gear=1;rpm=1000;frontLoad=chassis[id][2];slide=false;trails=[]
 }
-function driveRatio(n){return fleet[id].electric?1:gearFractions[n]}
+function driveRatio(n){return fleet[id].electric?1:(fleet[id].ratios??gearFractions)[n]}
 function rpmFor(n){return speed*7500/(driveRatio(n)*cars[id][2])}
 function shift(n){
  if(fleet[id].electric||shiftTime>0||n<1||n>5||gear===n)return
@@ -632,7 +644,7 @@ function drive(axis,gas,brake,hand){
  let driveForce=(shiftTime>0||rpm>7500?0:throttle)*power*1000/mass*torqueCurve/(c[2]*driveRatio(gear)*.72)*(1-.33*damage)
  // Single-speed motor has constant launch torque followed by a power limit.
  const motor=fleet[id]
- if(motor.electric)driveForce=throttle*Math.min(7.2,power*1000/(mass*Math.max(1,speed)))*clamp((motor.top-speed)/1.2,0,1)*(1-.33*damage)
+ if(motor.electric)driveForce=throttle*Math.min(motor.launch??7.2,power*1000/(mass*Math.max(1,speed)))*clamp((motor.top-speed)/1.2,0,1)*(1-.33*damage)
  if(motor.hybrid)driveForce+=throttle*1.15*clamp(1-speed/14,0,1)*(1-.33*damage)
  if(!save.raw&&spin<.1){let load=Math.abs(yawRate)*speed/(mu*9.81);driveForce=Math.min(driveForce,Math.min(F/(share||.001),R/(1-share||.001))*clamp(.99-.62*load*load*(1-spin),.21,.99))}
  if(assist)driveForce=Math.min(driveForce,(F+R)*(.99-.85*(rearDrive()?Math.sqrt(assist):assist)))
@@ -791,12 +803,12 @@ function sprite(n,x,y,size){
  if(!atlas.naturalWidth)return
  const tree=n%35>30
  const cell=tree?fleet.length*16+Math.floor(n/35)*4+n%35-31:Math.floor(n/35)*16+Math.abs(n%35-15)
- let u=cell%16*102,v=Math.floor(cell/16)*102
+ let u=cell%21*96,v=Math.floor(cell/21)*96
  if(tree){
  // Only columns 43..145 and rows 8..189 contain tree pixels.
  let k=size/192
- g.drawImage(atlas,u+21.78125,v+3.1875,56.84375,98.8125,x-55*k,y-size*.98+6*k,107*k,186*k)
- }else g.drawImage(atlas,u,v,102,102,x-size/2,y-size*.57,size,size)}
+ g.drawImage(atlas,u+20.5,v+3,53.5,93,x-55*k,y-size*.98+6*k,107*k,186*k)
+ }else g.drawImage(atlas,u,v,96,96,x-size*92/192,y-size*.57,size,size)}
 function car(k,x,y,yaw,z){
  let step=clamp(Math.round(yaw/.065),-15,15)
  g.save();g.translate(x,y);g.rotate((yaw-step*.065)*(gym&&page==='race'?1:.82))
@@ -812,7 +824,7 @@ function car(k,x,y,yaw,z){
  g.translate(dx*Math.cos(yaw)-dy*Math.sin(yaw),dy*Math.cos(yaw)+dx*Math.sin(yaw))
  }
  if(step>0)g.scale(-1,1)
- if(fleet[k].hull)z*=page==='race'?35/26:1.15
+ z*=fleet[k].hull?(page==='race'?35/24:1.15*26/24):35/31
  sprite(k*35+15+step,0,0,z);g.restore()}
 // Street view. The exporter uses this same 40 degree projection.
 const chasePitch=40*Math.PI/180
@@ -1326,7 +1338,7 @@ function draw(){
  poly(gold,0,0,490,0,367,540,0,540)
  poly(ink,0,0,483,0,360,540,0,540)
  for(let i=0;i<3;i++){let x=41+i*10;poly(gold,x,43,x+6,21,x+12,21,x+6,43)}
- txt('NORTH MAINE    /    3.5.0',87,33,18,gray)
+ txt('NORTH MAINE    /    3.6.0',87,33,18,gray)
  txt('TIMBERLINE',36,113,82,white,'left',true);txt('PINE RIDGE VALLEY',41,175,31,teal)
  car(id,690,278,-.42,260)
  button(552,106,385,60,'PINE RIDGE VALLEY   /   DRIVE',()=>enterCounty(true),teal,23)
@@ -1346,7 +1358,7 @@ function draw(){
  if(!storage)txt('SAVING UNAVAILABLE',685,34,22,red)
  }else if(page==='updates'){
  header('GAME UPDATES',()=>go('menu'))
- txt('ANDROID   /   INSTALLED  3.5.0',42,148,23,teal)
+ txt('ANDROID   /   INSTALLED  3.6.0',42,148,23,teal)
  txt(updateText,42,213,33,white)
  txt('Updates come from the Timberline GitHub repository.',42,284,24,gray)
  txt('Android will ask before installing. You can keep playing offline.',42,320,24,gray)
@@ -1360,14 +1372,14 @@ function draw(){
  header(county?'COUNTY GARAGE':gym?'GYMKHANA':cup?'CHAMPIONSHIP':'TIME TRIAL',county?()=>go('dispatch'):home)
  garageTabs()
  const first=garagePage*3,visible=fleet.slice(first,first+3)
- if(visible.length===1&&visible[0].hull){
+ if(visible.length===1&&!visible[0].electric){
   const spec=visible[0]
   txt('DRIVE SPLIT',184,220,25,teal,'center')
   txt(Math.round(spec.frame[4]*100)+'% FRONT',184,259,23,white,'center')
   txt(Math.round((1-spec.frame[4])*100)+'% REAR',184,288,23,gray,'center')
   txt('WHEELBASE',773,220,25,teal,'center')
   txt(spec.frame[1].toFixed(2)+' M',773,259,23,white,'center')
-  txt('TRAIL TIRES',773,288,23,gray,'center')
+  txt(visible[0].hull?'TRAIL TIRES':'SPORT TIRES',773,288,23,gray,'center')
  }else if(visible.length===1&&visible[0].electric){
   txt('SINGLE SPEED',184,220,26,teal,'center')
   txt('Instant torque',184,258,23,white,'center')
