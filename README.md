@@ -1,14 +1,14 @@
 # Timberline
 
-## Android 3.4.0 · Thirteen playable vehicles
+## Android 3.5.0 · Nineteen playable vehicles
 
-[Download the latest signed APK](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally.apk) · [Version 3.4.0](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally-3.4.0.apk) · [Build instructions and tests](android/README.md)
+[Download the latest signed APK](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally.apk) · [Version 3.5.0](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally-3.5.0.apk) · [Build instructions and tests](android/README.md)
 
-The Swiftwater GT, Regent 6, Oriole Hybrid, Hearth XL and Loft E join the original eight. The electric hatch has a single-speed motor and stronger lift braking than the hybrid.
+The Spruce 4, Northstar, Granite Crew, Ox 350, Parcel 200 and Timber Wolf join the garage. Watch the bed when backing up. These six vehicles have separate front, center and rear contact checks against buildings and obstacles.
 
-Open County Drive and tap the vehicle name. Browse pages 3–5 to try the new cars. Tap a card to save your choice across modes.
+Open County Drive and tap the vehicle name. Browse pages 5–7 to try the new cars. Tap a card to save your choice across modes.
 
-[Vehicle plan](docs/garage.md) · [Swiftwater GT](screenshots/garage-3.4.0-3.png) · [Family vehicles](screenshots/garage-3.4.0-4.png) · [Electric hatch](screenshots/garage-3.4.0-5.png)
+[Vehicle plan](docs/garage.md) · [Crossovers and SUVs](screenshots/garage-3.5.0-5.png) · [Trucks and van](screenshots/garage-3.5.0-6.png) · [Timber Wolf](screenshots/garage-3.5.0-7.png)
 
 Open **Updates** on the main menu to check for new builds, download a verified APK and start the Android installer. Gameplay stays offline. Install manually if you are on 3.1.4 or earlier.
 

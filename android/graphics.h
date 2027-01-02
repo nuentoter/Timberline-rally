@@ -9,7 +9,10 @@ void racer(P origin,float scale,float angle,int k,bool stop){
   {-2.56,1.03,1.12,1.71,-.38,0x276455},{-1.94,1.04,.94,1.85,-1.48,0xe7b050},
   {-2.10,.97,1.02,1.42,-1.62,0x278ed6},{-2.54,1.04,1.15,1.47,-1.02,0x463348},
   {-2.29,.97,1.09,1.49,-1.11,0xe8e1c8},{-2.66,1.05,1.10,1.84,-2.20,0x846345},
-  {-2.11,1.0,1.02,1.57,-1.56,0x95c344}};
+  {-2.11,1.0,1.02,1.57,-1.56,0x95c344},
+  {-2.25,1,1.08,1.65,-1.77,0x568b80},{-2.64,1.08,1.21,1.84,-2.18,0x374f78},
+  {-3.01,1.1,1.36,1.92,-1.03,0xbd4538},{-3.31,1.15,1.43,1.98,-.52,0xe9ae47},
+  {-2.71,1.05,1.24,2.16,-2.29,0xe8e4d2},{-2.49,1.08,1.15,1.92,-2.04,0x81864e}};
  auto body=bodies[k];
  float sn=sinf(angle),cs=cosf(angle),tail=body.tail;
  auto at=[&](float x,float y,float z){
@@ -62,7 +65,20 @@ void racer(P origin,float scale,float angle,int k,bool stop){
  panel(-.68,back+.04,1.36,.41-back,z+.01,mixc(paint,white,25));
  for(float x:{-.71f,.67f})panel(x,back,.04,.5-back,z+.01,dark);
  rear(-.22,back-.015,z-.06,.44,.045,0x9c1520);
- if(k==8){
+ if(k==13||k==14){
+  for(float x:{-.69f,.61f})panel(x,back+.08,.08,.31-back,z+.05,black);
+  panel(-.53,k==13?-.48:-1.56,1.06,k==13?.76:1.84,z+.03,0x233543);
+  if(k==14)panel(-.54,-.48,1.08,.09,z+.04,trim);
+  rear(-.87,tail,.74,1.74,.046,gray);
+ }else if(k==17){
+  // Enclosed delivery body with twin doors, hinges and reinforced roof.
+  for(float x:{-.9f,.74f})rear(x,tail,.42,.16,1.31,0xb32020);
+  rear(-.74,tail,.8,1.48,1.24,light);
+  rear(-.018,tail,.8,.036,1.23,trim);
+  rear(.1,tail,1.02,.16,.06,black);
+  for(float x:{-.59f,-.31f,-.025f,.26f,.54f})panel(x,back+.15,.05,2.11,z+.02,gray);
+  for(int s:{-1,1})quad(at(s*.92,-.35,.9),at(s*.92,back-.33,.9),at(s*.72,back,z),at(s*.72,-.35,z),dark);
+ }else if(k==8){
   panel(-.77,back-.11,1.54,.16,z+.02,dark);
   panel(-.54,-.67,1.08,.88,z+.02,black);
   panel(-.49,-.60,.98,.76,z+.03,0x344659);
@@ -89,16 +105,24 @@ void racer(P origin,float scale,float angle,int k,bool stop){
  }else if(k==5){
   for(float x:{-.61f,.53f})panel(x,back+.06,.08,2.23,z+.09,black);
   for(float y:{-1.55f,.16f})panel(-.61,y,1.22,.068,z+.1,trim);
- }else if(k==6){
-  // Single cab with an open ribbed pickup bed.
-  panel(-.81,tail+.13,1.62,-tail-.93,.9,black);
-  for(int j=0;j<7;j++)panel(-.72+j*.23,tail+.21,.054,-tail-1.1,.92,0x314047);
-  for(float x:{-.95f,.82f})panel(x,tail,.13,-tail-.74,.98,trim);
+ }else if(k==6||k==15||k==16){
+  float cab=back-.42f;
+  panel(-.81,tail+.13,1.62,cab-tail-.13,.9,black);
+  for(int j=0;j<7;j++)panel(-.72+j*.23,tail+.21,.054,cab-tail-.30,.92,0x314047);
+  for(float x:{-.95f,.82f})panel(x,tail,.13,cab-tail,.98,trim);
   rear(-.86,tail,.68,1.72,.21,paint);
   rear(-.2,tail,.73,.4,.08,black);
- }else if(k==7){
+  if(k==16){
+   for(float x:{-.9f,.76f})panel(x,tail+.11,.14,2.17,1.06,gray);
+   for(int i=-2;i<=2;i++)panel(i*.21,.28,.11,.1,z+.05,0xff872a);
+  }
+ }else if(k==7||k==18){
   panel(-.74,back,1.48,.5-back,z+.02,black);
   for(int j=0;j<5;j++)panel(-.57+j*.27,back+.12,.08,1.72,z+.03,0x34414a);
+  if(k==18){
+   for(float y:{-1.87f,-.36f})panel(-.86,y,1.72,.09,z+.08,gray);
+   for(float x:{-.84f,.75f})panel(x,-1.95,.09,1.8,z+.09,gray);
+  }
   for(float r:{.43f,.24f,.1f})for(int i=0;i<24;i++){
    auto rim=[&](float a){return at(cosf(a)*r,tail-.16,.82+sinf(a)*r);};
    tri(at(0,tail-.16,.82),rim(i*.2618),rim((i+1)*.2618),r==.24f?gray:black);

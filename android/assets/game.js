@@ -31,7 +31,20 @@ const fleet=[
  {name:'HEARTH XL',body:'SEVEN-SEAT MINIVAN',drive:'FWD',top:47.83,lock:38,wheel:17,tone:1.55,pivotDamping:.27,grip:[.97,.97,.99],
   frame:[1900,3.06,.59,.66,1,149,1.86,.68],springs:[1.67,32000,30000,3850,3280,13800,11200,.6]},
  {name:'LOFT E',body:'ELECTRIC HATCH',drive:'RWD',top:48.28,lock:40,wheel:14,tone:3.4,electric:true,regen:2.25,grip:[.98,1,.99],
-  frame:[1530,2.70,.48,.43,0,150,1.25,.60],springs:[1.57,32000,35000,3230,3450,13700,12500,.42]}
+  frame:[1530,2.70,.48,.43,0,150,1.25,.60],springs:[1.57,32000,35000,3230,3450,13700,12500,.42]},
+ // Utility profiles carry nose, tail and half width in metres for town contact.
+ {name:'SPRUCE 4',body:'COMPACT CROSSOVER',drive:'AWD',top:50.07,lock:39,wheel:15,tone:1.52,pivotDamping:.15,grip:[1,.98,1.09],hull:[2.16,2.25,1],
+  frame:[1510,2.67,.58,.63,.65,122,1.34,.66],springs:[1.58,27000,24000,3140,2630,11300,8800,.53]},
+ {name:'NORTHSTAR',body:'THREE-ROW SUV',drive:'AWD',top:52.30,lock:36,wheel:19,tone:1.7,pivotDamping:.43,grip:[1,.97,1.07],hull:[2.42,2.64,1.08],
+  frame:[2110,2.98,.54,.71,.52,193,1.79,.65],springs:[1.70,38000,36000,4210,3810,14900,13200,.67]},
+ {name:'GRANITE CREW',body:'CREW CAB PICKUP',drive:'4WD',top:50.07,lock:36,wheel:22,tone:1.92,pivotDamping:.42,grip:[1.07,.94,1.06],hull:[2.72,3.01,1.1],
+  frame:[2280,3.69,.57,.76,.45,218,2.38,.67],springs:[1.73,43000,47000,4820,4250,17900,14600,.75]},
+ {name:'OX 350',body:'LONG BED TRUCK',drive:'RWD',top:44.26,lock:34,wheel:27,tone:1.38,pivotDamping:.7,grip:[1,.95,.96],hull:[2.86,3.31,1.15],
+  frame:[2720,4.07,.60,.81,0,237,2.89,.69],springs:[1.80,54000,68000,5800,5140,21800,16900,.84]},
+ {name:'PARCEL 200',body:'PANEL VAN',drive:'FWD',top:43.36,lock:39,wheel:17,tone:1.36,pivotDamping:.3,grip:[1,.95,.98],hull:[2.48,2.71,1.05],
+  frame:[1770,3.20,.62,.72,1,104,1.95,.70],springs:[1.65,36000,39000,3900,3220,14800,11800,.71]},
+ {name:'TIMBER WOLF',body:'FOUR-DOOR 4×4',drive:'4WD',top:43.81,lock:38,wheel:21,tone:1.75,pivotDamping:.54,grip:[1.09,.93,1.08],hull:[2.3,2.65,1.08],
+  frame:[2020,2.97,.52,.80,.50,154,1.65,.62],springs:[1.66,29000,30000,3630,3420,11800,9300,.7]}
 ]
 const cars=fleet.map(p=>[p.name,p.drive,p.top])
 const frontDrive=()=>fleet[id].drive==='FWD',rearDrive=()=>fleet[id].drive==='RWD'
@@ -254,7 +267,7 @@ function assemble(seconds=120){
  if(isSliding(row))sliding++
  if(row[18]*row[15]<-.08)opposed++}
  let timings=frames.map(f=>f[2]).filter(x=>x>0).sort((a,b)=>a-b)
- return {format:'Timberline handling 1',version:'3.4.0',hz:120,firstTick:first,totalTicks:l.n,
+ return {format:'Timberline handling 1',version:'3.5.0',hz:120,firstTick:first,totalTicks:l.n,
  chassisSI:chassis.map(([mass,wheelbase,frontFraction,cgHeight],j)=>({mass,wheelbase,frontFraction,cgHeight,track:suspension[j][0]})),created:new Date().toISOString(),cars:cars.map(c=>c[0]),stages:stages.map(r=>r[0]),towns,
  viewport:[window.innerWidth,window.innerHeight,window.devicePixelRatio],
  summary:{seconds:rows.length/120,peakForwardMps:peak,slideSeconds:sliding/120,opposedInputYawSeconds:opposed/120,frameP95ms:timings[Math.floor(.95*timings.length)]||0,framesOver34ms:timings.filter(x=>x>34).length,flags:events.filter(e=>e[2]==='FLAG').map(e=>e[0])},
@@ -778,12 +791,12 @@ function sprite(n,x,y,size){
  if(!atlas.naturalWidth)return
  const tree=n%35>30
  const cell=tree?fleet.length*16+Math.floor(n/35)*4+n%35-31:Math.floor(n/35)*16+Math.abs(n%35-15)
- let u=cell%16*120,v=Math.floor(cell/16)*120
+ let u=cell%16*102,v=Math.floor(cell/16)*102
  if(tree){
  // Only columns 43..145 and rows 8..189 contain tree pixels.
  let k=size/192
- g.drawImage(atlas,u+25.625,v+3.75,66.875,116.25,x-55*k,y-size*.98+6*k,107*k,186*k)
- }else g.drawImage(atlas,u,v,120,120,x-size/2,y-size*.57,size,size)}
+ g.drawImage(atlas,u+21.78125,v+3.1875,56.84375,98.8125,x-55*k,y-size*.98+6*k,107*k,186*k)
+ }else g.drawImage(atlas,u,v,102,102,x-size/2,y-size*.57,size,size)}
 function car(k,x,y,yaw,z){
  let step=clamp(Math.round(yaw/.065),-15,15)
  g.save();g.translate(x,y);g.rotate((yaw-step*.065)*(gym&&page==='race'?1:.82))
@@ -799,6 +812,7 @@ function car(k,x,y,yaw,z){
  g.translate(dx*Math.cos(yaw)-dy*Math.sin(yaw),dy*Math.cos(yaw)+dx*Math.sin(yaw))
  }
  if(step>0)g.scale(-1,1)
+ if(fleet[k].hull)z*=page==='race'?35/26:1.15
  sprite(k*35+15+step,0,0,z);g.restore()}
 // Street view. The exporter uses this same 40 degree projection.
 const chasePitch=40*Math.PI/180
@@ -1312,7 +1326,7 @@ function draw(){
  poly(gold,0,0,490,0,367,540,0,540)
  poly(ink,0,0,483,0,360,540,0,540)
  for(let i=0;i<3;i++){let x=41+i*10;poly(gold,x,43,x+6,21,x+12,21,x+6,43)}
- txt('NORTH MAINE    /    3.4.0',87,33,18,gray)
+ txt('NORTH MAINE    /    3.5.0',87,33,18,gray)
  txt('TIMBERLINE',36,113,82,white,'left',true);txt('PINE RIDGE VALLEY',41,175,31,teal)
  car(id,690,278,-.42,260)
  button(552,106,385,60,'PINE RIDGE VALLEY   /   DRIVE',()=>enterCounty(true),teal,23)
@@ -1332,7 +1346,7 @@ function draw(){
  if(!storage)txt('SAVING UNAVAILABLE',685,34,22,red)
  }else if(page==='updates'){
  header('GAME UPDATES',()=>go('menu'))
- txt('ANDROID   /   INSTALLED  3.4.0',42,148,23,teal)
+ txt('ANDROID   /   INSTALLED  3.5.0',42,148,23,teal)
  txt(updateText,42,213,33,white)
  txt('Updates come from the Timberline GitHub repository.',42,284,24,gray)
  txt('Android will ask before installing. You can keep playing offline.',42,320,24,gray)
@@ -1346,7 +1360,15 @@ function draw(){
  header(county?'COUNTY GARAGE':gym?'GYMKHANA':cup?'CHAMPIONSHIP':'TIME TRIAL',county?()=>go('dispatch'):home)
  garageTabs()
  const first=garagePage*3,visible=fleet.slice(first,first+3)
- if(visible.length===1&&visible[0].electric){
+ if(visible.length===1&&visible[0].hull){
+  const spec=visible[0]
+  txt('DRIVE SPLIT',184,220,25,teal,'center')
+  txt(Math.round(spec.frame[4]*100)+'% FRONT',184,259,23,white,'center')
+  txt(Math.round((1-spec.frame[4])*100)+'% REAR',184,288,23,gray,'center')
+  txt('WHEELBASE',773,220,25,teal,'center')
+  txt(spec.frame[1].toFixed(2)+' M',773,259,23,white,'center')
+  txt('TRAIL TIRES',773,288,23,gray,'center')
+ }else if(visible.length===1&&visible[0].electric){
   txt('SINGLE SPEED',184,220,26,teal,'center')
   txt('Instant torque',184,258,23,white,'center')
   txt('No shifting',184,287,23,gray,'center')
@@ -1678,22 +1700,22 @@ function valleySurface(){
  let verge=clamp((roadGap-(s?.type==='S1200'?5.6:4.1))/2.8,0,1)
  return (s?.type==='S1500'?.8:1.07)-verge*.39
 }
-function valleyWalls(collide,px,py){
- const cell=bucket(tx,ty)
+function valleyWalls(collide,px,py,dxBody=0,dyBody=0,radius=1.6){
+ const cell=bucket(tx+dxBody,ty+dyBody)
  // A few inferred roof outlines overlap mapped pavement. Road travel wins.
  if(roadGap>3.4&&cell)for(const {p} of cell.walls){
-  let best=1.6*1.6,nx=0,ny=0
+  let best=radius*radius,nx=0,ny=0
   for(let i=1;i<p.length;i++){
-   const a=p[i-1],b=p[i],u=tx-a[0],v=ty-a[1],dx=b[0]-a[0],dy=b[1]-a[1]
+   const a=p[i-1],b=p[i],u=tx+dxBody-a[0],v=ty+dyBody-a[1],dx=b[0]-a[0],dy=b[1]-a[1]
    const f=clamp((u*dx+v*dy)/(dx*dx+dy*dy||1),0,1)
    let x=u-f*dx,y=v-f*dy,d=x*x+y*y
    if(d<best){best=d;nx=x;ny=y}
   }
-  if(best<1.6*1.6&&best>1e-10){
-   const d=Math.sqrt(best);collide(nx/d,ny/d,1.6-d,"building")
+  if(best<radius*radius&&best>1e-10){
+   const d=Math.sqrt(best);collide(nx/d,ny/d,radius-d,"building")
   }
  }
- if(roadGap>5&&insideShape(tx,ty,VB.water[0])){
+ if(!dxBody&&!dyBody&&roadGap>5&&insideShape(tx,ty,VB.water[0])){
   const d=Math.hypot(tx-px,ty-py)
   if(d>0)collide((px-tx)/d,(py-ty)/d,d+.02,"water")
  }
@@ -2040,11 +2062,22 @@ function moveTown(dt){
   if(-closing>hardest){hardest=-closing;hitType=kind}
  }}}
  collide(1,0,wallInset-tx);collide(-1,0,tx-(TW-wallInset));collide(0,1,wallInset-ty);collide(0,-1,ty-(TH-wallInset))
- if(inValley()){roadAt(tx,ty);valleyWalls(collide,oldX,oldY)}
- for(let b of obstacles){
- let dx=tx-clamp(tx,b.x,b.x+b.w),dy=ty-clamp(ty,b.y,b.y+b.h)
- if(dx*dx+dy*dy<2.25){let d=Math.hypot(dx,dy)
- if(d>0)collide(dx/d,dy/d,1.5-d,"obstacle")}}
+ // Test the cab and both overhangs. Keep the original contact circle for older cars.
+ const hull=fleet[id].hull,valley=inValley()
+ if(valley)roadAt(tx,ty)
+ const radius=hull?hull[2]:1.5
+ for(let part=0;part<(hull?3:1);part++){
+  const along=part===0?0:part===1?hull[0]-radius:radius-hull[1]
+  const ox=along*sin,oy=-along*cos
+  if(valley)valleyWalls(collide,oldX,oldY,ox,oy,hull?radius:1.6)
+  for(let b of obstacles){
+   let dx=tx+ox-clamp(tx+ox,b.x,b.x+b.w),dy=ty+oy-clamp(ty+oy,b.y,b.y+b.h)
+   if(dx*dx+dy*dy<radius*radius){
+    const d=Math.hypot(dx,dy)
+    if(d>0)collide(dx/d,dy/d,radius-d,"obstacle")
+   }
+  }
+ }
  speed=dir*(vx*sin-vy*cos);if(reverse)speed=Math.max(0,speed)
  if(Math.abs(speed)<1e-7)speed=0
  side=vx*cos+vy*sin

@@ -10,14 +10,16 @@ for(let j=0;j<fleet.length;j++){
  if(j===4)shot('garage2')
  if(j===8)shot('garage3')
  if(j===10)shot('garage4')
- if(j===12)shot('garage5')
+ if(j===13)shot('garage5')
+ if(j===16)shot('garage6')
+ if(j===18)shot('garage7')
 }
-tap(650,475);assert(page==='dispatch');tap(500,156);assert(page==='race'&&id===12)
-shot('loft')
-home();draw();tap(120,405);assert(page==='records');tap(490,50);assert(garagePage===3)
-home();choose(false,true);draw();tap(490,50);tap(490,50);tap(175,235);tap(600,460)
-assert(page==='race'&&id===6)
-shot('marten')
+tap(650,475);assert(page==='dispatch');tap(500,156);assert(page==='race'&&id===18)
+shot('wolf')
+home();draw();tap(120,405);assert(page==='records');tap(490,50);assert(garagePage===5)
+home();choose(false,true);draw();tap(490,50);tap(470,235);tap(600,460)
+assert(page==='race'&&id===16)
+shot('ox')
 moveTown=dt=>{heading+=yawRate*dt}
 for(id=0;id<cars.length;id++){
  start()

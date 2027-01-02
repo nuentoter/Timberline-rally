@@ -1,10 +1,10 @@
-# Timberline Rally Android 3.4.0
+# Timberline Rally Android 3.5.0
 
 Landscape, offline Android WebView port. Use Android 8 or later with a current Android System WebView. The native updater contacts GitHub on demand. Gameplay and the WebView remain offline. Tap the pause icon for recovery, auto gas, sound and performance settings. Best times use WebView local storage.
 
 Build with Python 3 and cryptography installed. Run python3 pack.py /private/path/test.pem to generate an APK. The file is created if missing. Keep the signing key outside the source tree. This archive omits the signing key, so a self-built APK will require removing the existing test app first, which clears its records.
 
-Run python3 verify.py Timberline-Rally-3.4.0.apk for archive and signature checks. Run node check.cjs with @napi-rs/canvas installed for simulated driving and input checks. The package script uses the included classes.dex and emits the binary manifest.
+Run python3 verify.py Timberline-Rally-3.5.0.apk for archive and signature checks. Run node check.cjs with @napi-rs/canvas installed for simulated driving and input checks. The package script uses the included classes.dex and emits the binary manifest.
 
 Run `sh build-models.sh` with g++ and ImageMagick to regenerate the packed vehicle and scenery atlas. The Barlow Condensed font license is in assets/OFL.txt.
 
@@ -290,3 +290,7 @@ The sprite exporter now stores one forward pose and 15 angled poses per model. T
 | Loft E | 5.29 s | 10.2 m | 179° |
 
 Run `node fleet.cjs` for garage, acceleration, turning and lift tests. From 20 m/s, the first second off throttle removed an additional 0.70 m/s for the Oriole and 2.14 m/s for the Loft relative to identical runs with regeneration disabled. The 27 suites passed, including 39 stage runs, 78 connecting road runs and 312,000 randomized steps. Town pickup and drop-off coordinates are supplied by the test. Physical device performance remains unmeasured.
+
+## 3.5.0 • Work and utility
+
+Run `node fleet.cjs` to exercise all 19 garage selections, launches and handbrake stops. Run `node utility.cjs` to check front and rear dock contact, mirrored turns and 38 mph handbrake pivots for the six new vehicles. Both tests accept a path to the extracted APK game.js. The atlas now uses 102 px cells to keep its height below 2048 px.

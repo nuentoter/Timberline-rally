@@ -1,6 +1,6 @@
 # Timberline • The 25-vehicle garage
 
-Thirteen vehicles are playable in 3.4.0. The other 12 are proposed designs. [Download the tuning sheet](vehicles.csv) for the full set of dimensions, suspension rates, drive splits, brake bias and steering limits. Values for new cars are starting points for the simulator. Speed is a gearing ceiling in mph. Power is measured at the wheels.
+Nineteen vehicles are playable in 3.5.0. The other six are proposed designs. [Download the tuning sheet](vehicles.csv) for the full set of dimensions, suspension rates, drive splits, brake bias and steering limits. Values for new cars are starting points for the simulator. Speed is a gearing ceiling in mph. Power is measured at the wheels.
 
 ![Original trio](../screenshots/garage-3.3.0-1.png)
 
@@ -40,7 +40,7 @@ Thirteen vehicles are playable in 3.4.0. The other 12 are proposed designs. [Dow
 | Hearth XL | Seven-seat minivan | FWD | 1900 | 149 | 107 | 3.06 / 0.66 | Soft pitch under braking and a wide turn. Rear squat with passengers. |
 | Loft E | Electric hatch | RWD | 1530 | 150 | 108 | 2.70 / 0.43 | Low roll and instant rear torque. Lift regeneration tightens the line. |
 
-## Wave 3 • Work and utility • 19 total
+## Wave 3 • Work and utility • Playable in 3.5.0 • 19 total
 
 | Model | Body | Drive | kg | kW | mph | Wheelbase / CG height (m) | Handling |
 |---|---|---|---:|---:|---:|---|---|
@@ -75,3 +75,7 @@ Thirteen vehicles are playable in 3.4.0. The other 12 are proposed designs. [Dow
 - Record 0–60 mph, 60–0 mph, a 38 mph handbrake turn in both directions, turning circle, slalom, lift-off recovery and jump landing. Repeat with assists disabled. Check the original three against 3.2.4. Allow the van and heavy trucks to rotate less than the coupes.
 - Drive each model on Cedar Run, Copper Pass and Frost Lake in both directions. The final matrix has 150 car, course and direction combinations. Add empty and loaded runs through Pine Ridge Valley, Copper Harbor and Frost Hollow. Check collisions, reverse parking, map markers and route timing.
 - Switch through the garage repeatedly and check memory after unloading. Run a 20-minute Android drive in Light GFX and measure frame times against 16.7 ms. Check that the first three vehicles still load older saves. Publish a signed APK and matching update manifest after each tested wave.
+
+## 3.5.0 parking test
+
+At a controlled 4 m/s with full steering lock, the simulated center of the Spruce 4 traced a 4.24 m radius. The Timber Wolf measured 4.69 m, Northstar 5.01 m, Parcel 200 5.11 m, Granite Crew 6.19 m and Ox 350 7.20 m. Allow extra space for the corners of the body. Cargo weight remains a future change.
