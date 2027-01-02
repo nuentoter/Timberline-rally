@@ -1,6 +1,6 @@
 
 // Body sections are in metres, front along +y.
-void racer(P origin,float scale,float angle,int k,bool stop){
+void racer(P origin,float scale,float angle,int k,bool stop,U finish=0){
  struct Body {float tail,width,nose,height,back;U color;};
  static constexpr Body bodies[]={
   {-1.85,1,1,1.50,-1.39,0xd75232},{-2.12,1,1,1.43,-.82,0x326ba5},
@@ -21,7 +21,7 @@ void racer(P origin,float scale,float angle,int k,bool stop){
  auto at=[&](float x,float y,float z){
   x*=body.width;if(y>0)y*=body.nose;
   return origin+P{x*cs+y*sn,(x*sn-y*cs)*.642788f-z*.766044f}*scale;};
- U paint=body.color,light=mixc(paint,white,68),dark=mixc(paint,ink,86);
+ U paint=finish?finish:body.color,light=mixc(paint,white,68),dark=mixc(paint,ink,86);
  U trim=mixc(paint,ink,130),black=0x0f1821;
  auto panel=[&](float x,float y,float w,float d,float z,U c){
  quad(at(x,y,z),at(x+w,y,z),at(x+w,y+d,z),at(x,y+d,z),c);};

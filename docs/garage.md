@@ -92,3 +92,17 @@ Measured on the flat, obstacle-free test course using the packaged game logic. E
 | Boreal E | 3.15 | 10.4 | 180° |
 | Switchback | 4.69 | 10.0 | 178° |
 | Firefly Club | 3.84 | 8.8 | 178° |
+
+## 3.7.0 • Workshop and cargo
+
+Select a card, then tap Tune. Each vehicle has its original finish and five optional colors. Changes are free and save immediately. Restore Stock affects only the selected vehicle.
+
+| Option | Effect |
+|---|---|
+| Sport tires | 7.5% more grip on pavement, 9% less on gravel and 15% less on snow |
+| Trail tires | 9% more grip on gravel, 13% more on snow and 6.5% less on pavement |
+| Soft springs | 18% lower spring and roll stiffness with matching damper changes |
+| Firm springs | 22% higher spring and roll stiffness with matching damper changes |
+| Rear + / Front + | Shift base brake bias 3.5 percentage points toward the named axle |
+
+Local parcels weigh 60 kg. County cargo weighs 150 kg for Sport, 180 for Hatch, 240 for Family, 320 for SUV and 480 for Work. The load sits 19 cm above the unloaded center of gravity, at 94% of the wheelbase from the front axle for Work and 87% for other classes. These are gameplay choices. Cargo changes mass, center of gravity, axle loads, inertia, motor acceleration and braking. Recovery retains the load. Completion, failure and abandonment remove it. Getaways have no freight.

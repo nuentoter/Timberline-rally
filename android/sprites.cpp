@@ -3,7 +3,23 @@
 #define main originalMain
 #include "rally.cpp"
 #undef main
-int main(){
+// Build optional paint sheets separately. One car per file, one finish per row.
+int main(int argc,char** argv){
+ if(argc==2){
+  int k=atoi(argv[1]);
+  if(k<0||k>=25)return 1;
+  for(U color:{0xe84534,0x2775e4,0x25bc94,0xf6ba2e,0xe3e7ed}){
+   vector<U> band(3072*192);
+   for(int col=0;col<16;col++){
+    memset(pix,0,sizeof pix);
+    racer({92,110},k>=13&&k<19?24:31,-col*.065f,k,false,color);
+    for(int y=0;y<192;y++)for(int x=0;x<192;x++)
+     if(U c=pix[y][x])band[y*3072+192*col+x]=c|0xff000000;
+   }
+   fwrite(band.data(),4,band.size(),stdout);
+  }
+  return 0;
+ }
  for(int row=0;row<20;row++){
   vector<U> band(4032*192);
   for(int col=0;col<21;col++){

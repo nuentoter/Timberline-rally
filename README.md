@@ -1,14 +1,14 @@
 # Timberline
 
-## Android 3.6.0 · 25 playable vehicles
+## Android 3.7.0 · Workshop and loaded deliveries
 
-[Download the latest signed APK](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally.apk) · [Version 3.6.0](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally-3.6.0.apk) · [Build instructions and tests](android/README.md)
+[Download the latest signed APK](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally.apk) · [Version 3.7.0](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally-3.7.0.apk) · [Build instructions and tests](android/README.md)
 
-Try the Kestrel R roadster, Meridian GT grand tourer, mid-engine Falcon MR, electric Boreal E, Switchback drift coupe and Firefly Club track coupe. The Switchback has the most steering lock in the garage. The Boreal E uses a single-speed AWD drivetrain with regenerative braking.
+In County Drive, tap the vehicle name, then Filter to combine body style and drivetrain. Select a card and open Tune. Paint, tires, springs and brake bias save independently for all 25 vehicles. Restore Stock resets the current vehicle.
 
-Open County Drive and tap the vehicle name. Browse pages 7–9 to try the new cars. Tap a card to save your choice across modes.
+Check the job weight before accepting. A 60 kg local delivery or a 150–480 kg county load changes acceleration, braking and weight distribution from pickup to delivery.
 
-[Vehicle specs](docs/garage.md) · [Roadster and GT](screenshots/garage-3.6.0-7.png) · [Sports cars](screenshots/garage-3.6.0-8.png) · [Firefly Club](screenshots/garage-3.6.0-9.png)
+[Vehicle specs and tuning](docs/garage.md) · [Filters](screenshots/filters-3.7.0.png) · [Workshop](screenshots/tune-3.7.0.png) · [Job board](screenshots/board-3.7.0.png)
 
 Open **Updates** on the main menu to check for new builds, download a verified APK and start the Android installer. Gameplay stays offline. Install manually if you are on 3.1.4 or earlier.
 

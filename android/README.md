@@ -1,10 +1,10 @@
-# Timberline Rally Android 3.6.0
+# Timberline Rally Android 3.7.0
 
 Landscape, offline Android WebView port. Use Android 8 or later with a current Android System WebView. The native updater contacts GitHub on demand. Gameplay and the WebView remain offline. Tap the pause icon for recovery, auto gas, sound and performance settings. Best times use WebView local storage.
 
 Build with Python 3 and cryptography installed. Run python3 pack.py /private/path/test.pem to generate an APK. The file is created if missing. Keep the signing key outside the source tree. This archive omits the signing key, so a self-built APK will require removing the existing test app first, which clears its records.
 
-Run python3 verify.py Timberline-Rally-3.6.0.apk for archive and signature checks. Run node check.cjs with @napi-rs/canvas installed for simulated driving and input checks. The package script uses the included classes.dex and emits the binary manifest.
+Run python3 verify.py Timberline-Rally-3.7.0.apk for archive and signature checks. Run node check.cjs with @napi-rs/canvas installed for simulated driving and input checks. The package script uses the included classes.dex and emits the binary manifest.
 
 Run `sh build-models.sh` with g++ and ImageMagick to regenerate the packed vehicle and scenery atlas. The Barlow Condensed font license is in assets/OFL.txt.
 
@@ -298,3 +298,9 @@ Run `node fleet.cjs` to exercise all 19 garage selections, launches and handbrak
 ## 3.6.0 • Performance
 
 Run `node fleet.cjs` for all 25 garage selections, launches, handbrake stops and electric motor checks. Run `node pilot.cjs` for 75 stage runs and `node travel.cjs` for 150 connecting drives. The 2016 × 1920 atlas uses 96 px cells with mirrored headings. The exporter now reads each model’s cabin length and roof height from its body definition.
+
+## 3.7.0 • Workshop and cargo
+
+Run `node workshop.cjs` for garage taps, saved builds, loading, recovery, job cleanup and 675 combinations of car, tires, springs and brake bias. Pass an extracted APK game.js path as the first argument to test the packaged logic. The harness preloads the blue Ox sprite for its screenshot. Device testing is needed for Android WebView image loading and frame timing.
+
+Rebuild all finish sheets with `sh build-models.sh`. The game requests them only for repainted cars and holds at most three sheet references. The handling report appends payloadKg, tireOption, springOption and brakeOption to each row.

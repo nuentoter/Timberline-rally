@@ -166,6 +166,18 @@ if(!save||typeof save!=='object'||Array.isArray(save))save={}
 for(const key of ['response','place'])if(![0,1,2].includes(save[key]))delete save[key]
 if(!Number.isInteger(save.countyCar)||!fleet[save.countyCar])delete save.countyCar
 id=save.countyCar??0
+// Per-car choices use immutable garage IDs, independent of filters.
+const setups=fleet.map((_,i)=>{
+ const v=save.builds?.[i]
+ return [6,3,3,3].map((n,j)=>Number.isInteger(v?.[j])&&v[j]>=0&&v[j]<n?v[j]:0)
+})
+save.builds=setups
+const compounds=[[1,1,1],[.91,1.075,.85],[1.09,.935,1.13]]
+const bodyClass=[1,2,5,1,2,2,4,3,1,2,2,2,1,3,3,4,4,4,3,5,5,5,2,5,5]
+function freight(i,haul){
+ if(!haul)return 60
+ return [180,180,240,320,480,150][bodyClass[i]]
+}
 function persist(){try{localStorage.setItem('timberlineSim1',JSON.stringify(save))}catch(e){storage=false}}
 // Use the lighter racing canvas on the first launch after updating.
 function unit(){return save.metric?'KM/H':'MPH'}
@@ -230,7 +242,7 @@ function input(n){
  return level}
 // In-memory flight recorder. Sample after integration, log raw touch changes
 // at their event timestamps. No pointer capture outside the driving page.
-const fields='tick car stage town county reversedRoad reverse x y heading camera pos offset speed lateralSpeed yawRate gear rpm request axis rack wheelAngle gas brake hand throttle pedal ebrake frontSlip rearSlip frontLoad pitchAccel rollG grip frontFx rearFx frontFy rearFy yawAccel longAccel lateralAccel powerSlide wheelExcess slipPower air loadZ rutForce grade curvature width damage impacts spins countdown lockout shiftTime heldFor flags canvasWidth frameMs simTime angleDemand contact loadFL_N loadFR_N loadRL_N loadRR_N pitchRad rollRad heaveM sideslipRad treadFL treadFR treadRL treadRR'.split(' ')
+const fields='tick car stage town county reversedRoad reverse x y heading camera pos offset speed lateralSpeed yawRate gear rpm request axis rack wheelAngle gas brake hand throttle pedal ebrake frontSlip rearSlip frontLoad pitchAccel rollG grip frontFx rearFx frontFy rearFy yawAccel longAccel lateralAccel powerSlide wheelExcess slipPower air loadZ rutForce grade curvature width damage impacts spins countdown lockout shiftTime heldFor flags canvasWidth frameMs simTime angleDemand contact loadFL_N loadFR_N loadRL_N loadRR_N pitchRad rollRad heaveM sideslipRad treadFL treadFR treadRL treadRR payloadKg tireOption springOption brakeOption'.split(' ')
 const LIMIT=14400
 let recording=false,recBack='menu',tone='',logbook=null,lastFlag=-999,clearAsk=false
 function newLog(){
@@ -255,7 +267,7 @@ function sample(axis,gas,brake,hand,angle=0,mu=0,fx=0,rx=0,fy=0,ry=0,yaw=0,long=
  const l=logbook,k=l.n++,i=k%LIMIT*fields.length
  const flags=(save.raw?1:0)|(save.manual?2:0)|(save.auto?4:0)|(save.analog?8:0)|(save.low?32:0)|((save.response??1)<<6)|(save.metric?256:0)
  let m=Math.floor(pos),r=stages[st]
- l.ring.set([k,id,st,gym?(county?place:0):-1,+county,+(!!trip?.d),+(gym&&reverse),tx,ty,heading,camYaw,pos,off,speed,side,yawRate,gear,rpm,requestAxis,axis,steer,angle,+gas,+brake,+hand,throttle,pedal,drift,frontSlip,rearSlip,frontLoad,ax,rollG,mu,fx,rx,fy,ry,yaw,long,lat,powerSlide,wheelExcess,slipPower,air,loadZ,rutForce,gym?0:r.grade[m],gym?0:r.curve[m],gym?0:r.width[m],damage,hits,spinCount,count,lockout,shiftTime,heldFor,flags,cv.width,l.delta,time,steer*steerLimit(Math.hypot(speed,side))*(gym?1.15:1),contact,loads[0],loads[1],loads[2],loads[3],pitch,roll,heave,Math.hypot(speed,side)>.25?Math.atan2(side,speed):0,tread[0],tread[1],tread[2],tread[3]],i)
+ l.ring.set([k,id,st,gym?(county?place:0):-1,+county,+(!!trip?.d),+(gym&&reverse),tx,ty,heading,camYaw,pos,off,speed,side,yawRate,gear,rpm,requestAxis,axis,steer,angle,+gas,+brake,+hand,throttle,pedal,drift,frontSlip,rearSlip,frontLoad,ax,rollG,mu,fx,rx,fy,ry,yaw,long,lat,powerSlide,wheelExcess,slipPower,air,loadZ,rutForce,gym?0:r.grade[m],gym?0:r.curve[m],gym?0:r.width[m],damage,hits,spinCount,count,lockout,shiftTime,heldFor,flags,cv.width,l.delta,time,steer*steerLimit(Math.hypot(speed,side))*(gym?1.15:1),contact,loads[0],loads[1],loads[2],loads[3],pitch,roll,heave,Math.hypot(speed,side)>.25?Math.atan2(side,speed):0,tread[0],tread[1],tread[2],tread[3],payload,setups[id][1],setups[id][2],setups[id][3]],i)
 }
 function isSliding(row){return row[44]===0&&(row[41]>.3||(row[13]>4&&Math.abs(row[70])>.116))}
 function assemble(seconds=120){
@@ -279,7 +291,7 @@ function assemble(seconds=120){
  if(isSliding(row))sliding++
  if(row[18]*row[15]<-.08)opposed++}
  let timings=frames.map(f=>f[2]).filter(x=>x>0).sort((a,b)=>a-b)
- return {format:'Timberline handling 1',version:'3.6.0',hz:120,firstTick:first,totalTicks:l.n,
+ return {format:'Timberline handling 1',version:'3.7.0',hz:120,firstTick:first,totalTicks:l.n,
  chassisSI:chassis.map(([mass,wheelbase,frontFraction,cgHeight],j)=>({mass,wheelbase,frontFraction,cgHeight,track:suspension[j][0]})),created:new Date().toISOString(),cars:cars.map(c=>c[0]),stages:stages.map(r=>r[0]),towns,
  viewport:[window.innerWidth,window.innerHeight,window.devicePixelRatio],
  summary:{seconds:rows.length/120,peakForwardMps:peak,slideSeconds:sliding/120,opposedInputYawSeconds:opposed/120,frameP95ms:timings[Math.floor(.95*timings.length)]||0,framesOver34ms:timings.filter(x=>x>34).length,flags:events.filter(e=>e[2]==='FLAG').map(e=>e[0])},
@@ -350,14 +362,73 @@ function devMenu(){
  button(666,432,251,74,'BACK',()=>go(recBack),slate)
 }
 
-let garagePage=0
-function garageTabs(){
- const pages=Math.ceil(fleet.length/3)
+const finishSheets=new Map()
+function paintSheet(k){
+ if(!finishSheets.has(k)){
+  if(finishSheets.size>=3)finishSheets.delete(finishSheets.keys().next().value)
+  const sheet=new Image()
+  finishSheets.set(k,sheet)
+  sheet.onload=()=>dirty=true
+  sheet.src='finish-'+k+'.png'
+ }
+ return finishSheets.get(k)
+}
+let garagePage=0,category=0,drivetrain=0
+const categories=['ALL','HATCH','FAMILY','SUV','WORK','SPORT']
+const drivetrains=['ALL','FWD','RWD','AWD','4WD']
+function matches(){
+ return fleet.map((v,j)=>j).filter(j=>(!category||category===bodyClass[j])&&
+  (!drivetrain||fleet[j].drive===drivetrains[drivetrain]))
+}
+function filterMenu(){
+ header('FIND A VEHICLE',()=>go('garage'))
+ const list=matches()
+ txt('BODY STYLE',36,128,22,teal)
+ txt('DRIVETRAIN',36,264,22,teal)
+ categories.forEach((label,j)=>button(36+150*j,154,138,73,label,()=>category=j,category===j?gold:slate,23))
+ drivetrains.forEach((label,j)=>button(36+180*j,291,168,73,label,()=>drivetrain=j,drivetrain===j?gold:slate,23))
+ txt(list.length?list.length+' OF 25   /   '+(list.includes(id)?fleet[id].name+' SELECTED':'TAP A CARD TO CHANGE VEHICLE'):'NO MATCHES   /   CHANGE A FILTER',36,402,21,list.length?white:red)
+ button(36,439,275,76,'CLEAR FILTERS',()=>{category=drivetrain=0},slate,23)
+ button(325,439,599,76,list.length?'SHOW '+list.length+' VEHICLE'+(list.length===1?'':'S')+'   ›':'SHOW ALL',()=>{
+  if(!list.length)category=drivetrain=0
+  go('garage')
+ },gold)
+}
+function workshop(){
+ const v=fleet[id],parts=setups[id]
+ header('WORKSHOP    /    '+v.name,()=>go('garage'))
+ plate(36,110,306,302,slate)
+ txt(v.body,189,143,21,teal,'center')
+ car(id,189,254,-.63,244)
+ txt(v.frame[0]+' KG    /    '+v.drive,189,354,23,white,'center')
+ txt(storage?'SAVED ON THIS CAR':'SESSION ONLY',189,387,18,gray,'center')
+ const palette=['','#e84534','#2775e4','#25bc94','#f6ba2e','#e3e7ed']
+ palette.forEach((color,j)=>{
+  let x=361+95*j
+  button(x,110,87,64,j?'':'OEM',()=>{parts[0]=j;persist()},parts[0]===j?gold:slate,21)
+  if(j)plate(x+7,117,73,50,color)
+ })
+ ;[['TIRES','STOCK','SPORT','TRAIL'],['SPRINGS','STOCK','SOFT','FIRM'],['BRAKE BIAS','STOCK','REAR +','FRONT +']].forEach(([label,...opts],r)=>{
+  const y=192+r*79
+  txt(label,362,y+32,20,gray)
+  opts.forEach((name,j)=>button(481+149*j,y,141,63,name,()=>{parts[r+1]=j;persist()},parts[r+1]===j?gold:slate,22))
+ })
+ button(36,439,306,76,'RESTORE STOCK',()=>{parts.fill(0);persist()},slate,23)
+ button(361,439,563,76,'DONE   ›',()=>go('garage'),gold)
+}
+function garageTabs(total=fleet.length){
+ const pages=Math.max(1,Math.ceil(total/3))
  button(448,18,86,60,'‹',()=>{garagePage=(garagePage+pages-1)%pages},slate,34)
  txt((garagePage+1)+' / '+pages,588,48,23,teal,'center')
  button(642,18,86,60,'›',()=>{garagePage=(garagePage+1)%pages},slate,34)
 }
-function go(n){if(n==='garage'||n==='records')garagePage=Math.floor(id/3);if(recording){trace('PAGE '+n);logbook.lastFrame=0}if(n==='race')fps=null;previousPaint=frames=slowWindows=goodWindows=0;heldFor=lastDir=0;acc=0;page=n;fingers.clear();if(vol)vol.gain.value=lastVolume=0;dirty=true}
+function go(n){if(n==='records')garagePage=Math.floor(id/3)
+ if(n==='garage'){
+  if(!['filter','workshop','setup'].includes(page))category=drivetrain=0
+  if(!matches().length)category=drivetrain=0
+  garagePage=Math.floor(Math.max(0,matches().indexOf(id))/3)
+ }
+ if(recording){trace('PAGE '+n);logbook.lastFrame=0}if(n==='race')fps=null;previousPaint=frames=slowWindows=goodWindows=0;heldFor=lastDir=0;acc=0;page=n;fingers.clear();if(vol)vol.gain.value=lastVolume=0;dirty=true}
 function start(){renderScale=.7;if(gym){townStart(true);return}damage=peak=spinCount=0;resetBody();pos=speed=off=side=steer=drift=penalty=time=sector=hits=flash=0;trails=[];count=3;slide=false;go('race');beep(520)}
 function finish(){
  if(county){arrive();return}
@@ -375,13 +446,38 @@ let heading=0,yawRate=0,ax=0,gear=1,rpm=1000,shiftTime=0,throttle=0,pedal=0,fron
 // Track (m), front/rear wheel rates (N/m), damping (Ns/m),
 // roll bar stiffness per axle (Nm/rad), roll radius squared (m²).
 const suspension=fleet.map(p=>p.springs)
-// Constant spring and damper moments are independent of the current load.
-const modes=chassis.map(([m,L,f,h,,,iz],i)=>{
+// Recompute moments only on setup or payload changes, outside the tick loop.
+function moments([m,L,f,h,,,iz],i){
  const [t,kf,kr,cf,cr,bf,br,ix]=suspension[i],a=L*(1-f),b=L*f
  return {m,L,f,h,iz,t,ix,k:2*(kf+kr),c:2*(cf+cr),
   kp:2*(kf*a*a+kr*b*b),cp:2*(cf*a*a+cr*b*b),
   kfront:.5*t*t*kf+bf,krear:.5*t*t*kr+br,crf:.5*t*t*cf,crr:.5*t*t*cr}
-})
+}
+const modes=chassis.map(moments)
+let payload=0
+function configure(kg=0){
+ const v=fleet[id], [,,ride,brakes]=setups[id]
+ const frame=v.frame.slice(),spr=v.springs.slice()
+ const [m,L,f,h,,,iz]=frame
+ if(kg){
+  // Cargo sits slightly ahead of the rear axle. Distances measured from front axle.
+  const x=L*(bodyClass[id]===4?.94:.87),height=h+.19
+  const total=m+kg,dx=x-L*(1-f)
+  frame[0]=total
+  frame[2]=(m*f+kg*(1-x/L))/total
+  frame[3]=(m*h+kg*height)/total
+  frame[6]=(m*iz+kg*.14+m*kg/total*dx*dx)/total
+  spr[7]=(m*spr[7]+kg*.13+m*kg/total*(height-h)**2)/total
+ }
+ const rate=[1,.82,1.22][ride]
+ for(let j=1;j<=6;j++)spr[j]*=j===3||j===4?Math.sqrt(rate):rate
+ frame[7]+=[0,-.035,.035][brakes]
+ chassis[id]=frame;suspension[id]=spr;modes[id]=moments(frame,id)
+ payload=kg
+}
+function unload(){
+ if(payload){configure();resetSprings();frontLoad=chassis[id][2]}
+}
 let pitch=0,roll=0,rollRate=0,heave=0,heaveRate=0
 const loads=new Float64Array(4),capacity=new Float64Array(4),tireY=new Float64Array(4)
 
@@ -502,6 +598,7 @@ function contactForce(j,x,delta,drive,limit,stiffness,bite,dt,braking,fast=0){
  return tireY[j]+tireY[j+1]
 }
 function resetBody(){
+ configure(county&&job?.phase?job.kg:0)
  cameraSwing=0
  changing=false
  cornerTime=0
@@ -606,7 +703,7 @@ function drive(axis,gas,brake,hand){
  const idx=Math.floor(pos),width=r.width[idx],grade=gym?0:r.grade[idx],vertical=gym?0:(r.grade[idx+5]-r.grade[Math.max(0,idx-5)])*.1
  const verge=clamp((Math.abs(off)-width+.9)/1.4,0,1)
  ground(r,idx,dt)
- const friction=(fleet[id].grip?.[gym?1:st]??1)*1.105*(gym?(inValley()?valleySurface():1.07):surface[st]*r.grip[idx]*(1-.44*verge))
+ const friction=compounds[setups[id][1]][gym?1:st]*(fleet[id].grip?.[gym?1:st]??1)*1.105*(gym?(inValley()?valleySurface():1.07):surface[st]*r.grip[idx]*(1-.44*verge))
  const normal=supportLoads(dt,loadZ*clamp(1+vertical*speed*speed/9.81,.62,1.28),friction)
  const mu=Math.max(.0001,normal*friction)
  let F=Math.max(.00001,capacity[0]+capacity[1]),R=Math.max(.00001,capacity[2]+capacity[3])
@@ -644,7 +741,7 @@ function drive(axis,gas,brake,hand){
  let driveForce=(shiftTime>0||rpm>7500?0:throttle)*power*1000/mass*torqueCurve/(c[2]*driveRatio(gear)*.72)*(1-.33*damage)
  // Single-speed motor has constant launch torque followed by a power limit.
  const motor=fleet[id]
- if(motor.electric)driveForce=throttle*Math.min(motor.launch??7.2,power*1000/(mass*Math.max(1,speed)))*clamp((motor.top-speed)/1.2,0,1)*(1-.33*damage)
+ if(motor.electric)driveForce=throttle*Math.min((motor.launch??7.2)*(motor.frame[0]/mass),power*1000/(mass*Math.max(1,speed)))*clamp((motor.top-speed)/1.2,0,1)*(1-.33*damage)
  if(motor.hybrid)driveForce+=throttle*1.15*clamp(1-speed/14,0,1)*(1-.33*damage)
  if(!save.raw&&spin<.1){let load=Math.abs(yawRate)*speed/(mu*9.81);driveForce=Math.min(driveForce,Math.min(F/(share||.001),R/(1-share||.001))*clamp(.99-.62*load*load*(1-spin),.21,.99))}
  if(assist)driveForce=Math.min(driveForce,(F+R)*(.99-.85*(rearDrive()?Math.sqrt(assist):assist)))
@@ -659,7 +756,7 @@ function drive(axis,gas,brake,hand){
   const lift=motor.regen*(1-throttle)*(1-drift)*smooth(clamp(speed/5,0,1))
   engineBrake=motor.electric?lift:engineBrake+lift
  }
- let request=driveForce*(1-.45*smooth(clamp((pedal-.8)/.2,0,1)))-engineBrake,stop=pedal*11.8*(speed<0?-1:1)
+ let request=driveForce*(1-.45*smooth(clamp((pedal-.8)/.2,0,1)))-engineBrake,stop=pedal*11.8*(fleet[id].frame[0]/mass)*(speed<0?-1:1)
  const brakingBias=clamp(bias+.48*(frontLoad-front),.56,.85)
  let fx=request*share-stop*brakingBias,rx=request*(1-share)-stop*(1-brakingBias)
  slipPower=Math.max(0,fx/F-1,rx/R-1)
@@ -808,7 +905,12 @@ function sprite(n,x,y,size){
  // Only columns 43..145 and rows 8..189 contain tree pixels.
  let k=size/192
  g.drawImage(atlas,u+20.5,v+3,53.5,93,x-55*k,y-size*.98+6*k,107*k,186*k)
- }else g.drawImage(atlas,u,v,96,96,x-size*92/192,y-size*.57,size,size)}
+ }else{
+  const k=Math.floor(n/35),finish=setups[k][0],sheet=finish&&paintSheet(k)
+  const painted=sheet&&sheet.naturalWidth===1536
+  g.drawImage(painted?sheet:atlas,painted?cell%16*96:u,painted?(finish-1)*96:v,96,96,x-size*92/192,y-size*.57,size,size)
+ }
+}
 function car(k,x,y,yaw,z){
  let step=clamp(Math.round(yaw/.065),-15,15)
  g.save();g.translate(x,y);g.rotate((yaw-step*.065)*(gym&&page==='race'?1:.82))
@@ -999,7 +1101,7 @@ function header(s,back){
  box(36,92,888,1,slate)
  if(back)button(755,19,169,58,'‹   BACK',back,slate,22)
 }
-const home=()=>{restoreRoad();county=false;job=pursuer=null;gym=false;st=0;go('menu')}
+const home=()=>{unload();restoreRoad();county=false;job=pursuer=null;gym=false;st=0;go('menu')}
 function choose(c,free=false){county=false;loadPlace();if(free)preloadTown();gym=free;cup=c;st=gym?1:0;scores=[];go('garage')}
 function table(){
  let a=['N. ROY','M. FOX','J. PELLETIER','A. WOLF','B. HILL','YOU'].map((n,j)=>{
@@ -1151,6 +1253,7 @@ function enterCounty(free){
  document.body.appendChild(script)
 }
 function dispatch(){
+ unload()
  restoreRoad();county=true;job=pursuer=null;gym=true;st=1;cup=false
  preloadTown();go('dispatch')
 }
@@ -1184,7 +1287,7 @@ function accept(kind){
  elapsed=0;reason='';pay=0;trail=[];head=0;pursuer=null
  const haul=kind===1||kind===2,escape=kind===3,d=kind-1
  const to=haul?adjacent(place,d):place
- job=kind<0?null:{kind,haul,escape,d,to,phase:0,step:0,loss:0,
+ job=kind<0?null:{kind,haul,escape,d,to,kg:escape?0:freight(id,haul),phase:0,step:0,loss:0,
  price:escape?680:haul?900+routeIndex(place,d)*125:245,
  pickup:stops[place][escape?1:0],drop:stops[to][escape?0:haul?3:2]}
  remaining=escape?75:haul?stages[routeIndex(place,d)][4]*1.8+80:65
@@ -1199,6 +1302,7 @@ function marker(){
  return job.drop
 }
 function settle(ok,why){
+ unload()
  reason=why;pay=ok?Math.max(50,job.price-job.loss):0
  if(ok){save.cash=(save.cash||0)+pay;save.completed=(save.completed||0)+1;persist()}
  go('receipt');beep(ok?880:112)
@@ -1222,8 +1326,9 @@ function countyStep(dt,bump){
  if(!job.phase){
  if(near&&slow){
  job.phase=1;beep(720)
+ if(job.kg){configure(job.kg);resetSprings();frontLoad=chassis[id][2]}
  if(job.escape){pursuer={x:tx,y:ty,ready:time+4,angle:heading};trail=[[tx,ty]];head=0;note('GO   /   4 SEC LEAD')}
- else note('LOADED')}
+ else note('LOADED   /   '+job.kg+' KG')}
  return}
  if(bump&&contact<=0)job.loss+=25
  if(job.escape){
@@ -1251,7 +1356,7 @@ function countyBoard(){
  for(let i=0;i<4;i++){
  let y=111+i*81,d=i-1,mid=i===1||i===2,ri=mid?routeIndex(place,d):0
  button(401,y,522,73,'',()=>accept(i),slate)
- txt(mid?'TO '+towns[adjacent(place,d)]:i?'GETAWAY':'LOCAL DELIVERY',421,y+24,25,i===3?'#ff947c':white,'left',true)
+ txt((mid?'TO '+towns[adjacent(place,d)]:i?'GETAWAY':'LOCAL DELIVERY')+(i===3?'':'   /   '+freight(id,mid)+' KG'),421,y+24,22,i===3?'#ff947c':white,'left',true)
  txt(mid?stages[ri][0]+'   /   '+(stages[ri].len/1609.34).toFixed(1)+' MI':i?'Clear two gates and reach the hideout':stops[place][0][2]+'   >   '+stops[place][2][2],421,y+51,18,gray)
  txt('$'+(mid?900+125*ri:i?680:245),896,y+35,28,gold,'right',true)}
  button(401,438,522,74,'FREE ROAM    ›',()=>accept(-1),gold)
@@ -1320,7 +1425,7 @@ function draw(){
  txt(job.pickup[2]+'    ›    '+job.drop[2],46,151,37,gold,'left',true)
  txt(job.escape?'Stop for the crew. Pass both gates, then drive into the hideout.':job.haul?'Stop to load. Follow the exit marker, drive the stage, then park at delivery.':'Stop in the pickup circle, then park in the delivery circle.',46,218,25)
  txt(job.escape?'You have a four-second head start. Keep the patrol away from your car.':'The timer starts at pickup. Hard impacts cost $25 each.',46,260,24,gray)
- txt(towns[job.to]+'      /      '+Math.ceil(remaining)+' S      /      $'+Math.max(50,job.price-job.loss),46,345,28,teal)
+ txt((job.kg?job.kg+' KG  '+(job.phase?'ON BOARD':'TO LOAD')+'    /    ':'')+towns[job.to]+'      /      '+Math.ceil(remaining)+' S      /      $'+Math.max(50,job.price-job.loss),46,345,28,teal)
  button(36,423,432,84,'RESUME',()=>go('race'),gold)
  button(490,423,432,84,'ABANDON JOB',dispatch)
  }else if(page==='receipt'){
@@ -1338,7 +1443,7 @@ function draw(){
  poly(gold,0,0,490,0,367,540,0,540)
  poly(ink,0,0,483,0,360,540,0,540)
  for(let i=0;i<3;i++){let x=41+i*10;poly(gold,x,43,x+6,21,x+12,21,x+6,43)}
- txt('NORTH MAINE    /    3.6.0',87,33,18,gray)
+ txt('NORTH MAINE    /    3.7.0',87,33,18,gray)
  txt('TIMBERLINE',36,113,82,white,'left',true);txt('PINE RIDGE VALLEY',41,175,31,teal)
  car(id,690,278,-.42,260)
  button(552,106,385,60,'PINE RIDGE VALLEY   /   DRIVE',()=>enterCounty(true),teal,23)
@@ -1358,7 +1463,7 @@ function draw(){
  if(!storage)txt('SAVING UNAVAILABLE',685,34,22,red)
  }else if(page==='updates'){
  header('GAME UPDATES',()=>go('menu'))
- txt('ANDROID   /   INSTALLED  3.6.0',42,148,23,teal)
+ txt('ANDROID   /   INSTALLED  3.7.0',42,148,23,teal)
  txt(updateText,42,213,33,white)
  txt('Updates come from the Timberline GitHub repository.',42,284,24,gray)
  txt('Android will ask before installing. You can keep playing offline.',42,320,24,gray)
@@ -1368,10 +1473,13 @@ function draw(){
    ()=>updateAction(ready?'install':available?'download':'check'),gold)
  }
  button(490,404,428,84,'BACK TO GAME',()=>go('menu'),slate)
+ }else if(page==='filter'){filterMenu()
+ }else if(page==='workshop'){workshop()
  }else if(page==='garage'){
  header(county?'COUNTY GARAGE':gym?'GYMKHANA':cup?'CHAMPIONSHIP':'TIME TRIAL',county?()=>go('dispatch'):home)
- garageTabs()
- const first=garagePage*3,visible=fleet.slice(first,first+3)
+ const options=matches()
+ garageTabs(options.length)
+ const first=garagePage*3,visible=options.slice(first,first+3).map(j=>fleet[j])
  if(visible.length===1&&!visible[0].electric){
   const spec=visible[0]
   txt('DRIVE SPLIT',184,220,25,teal,'center')
@@ -1379,7 +1487,7 @@ function draw(){
   txt(Math.round((1-spec.frame[4])*100)+'% REAR',184,288,23,gray,'center')
   txt('WHEELBASE',773,220,25,teal,'center')
   txt(spec.frame[1].toFixed(2)+' M',773,259,23,white,'center')
-  txt(visible[0].hull?'TRAIL TIRES':'SPORT TIRES',773,288,23,gray,'center')
+  txt(['STOCK','SPORT','TRAIL'][setups[options[first]][1]]+' TIRES',773,288,23,gray,'center')
  }else if(visible.length===1&&visible[0].electric){
   txt('SINGLE SPEED',184,220,26,teal,'center')
   txt('Instant torque',184,258,23,white,'center')
@@ -1389,7 +1497,7 @@ function draw(){
   txt('to slow down',773,287,23,gray,'center')
  }
  visible.forEach((v,i)=>{
- const j=first+i,x=36+i*300+(3-visible.length)*150,q=j===id
+ const j=options[first+i],x=36+i*300+(3-visible.length)*150,q=j===id
  button(x,106,282,310,'',()=>{id=j;save.countyCar=id;persist()},slate)
  if(q)box(x+10,106,272,5,gold)
  txt(v.name,x+141,140,31,q?gold:white,'center',true)
@@ -1399,7 +1507,9 @@ function draw(){
  plate(x,351,282,65,q?gold:'#15202e')
  txt(v.frame[0]+' KG    ·    '+v.frame[5]+' kW',x+141,383,22,q?ink:white,'center')
  })
- button(36,439,354,76,'DRIVING SETUP',()=>{setupReturn='garage';go('setup')})
+ button(36,439,121,76,category||drivetrain?'FILTER •':'FILTER',()=>go('filter'),category||drivetrain?teal:slate,21)
+ button(166,439,120,76,'TUNE',()=>go('workshop'),teal,23)
+ button(295,439,99,76,'SETUP',()=>{setupReturn='garage';go('setup')},slate,20)
  button(404,439,518,76,fleet[id].name+'    /    '+(county?'JOB BOARD':gym?'FREE DRIVE':'CONTINUE')+'   ›',()=>county?go('dispatch'):gym?start():go('select'),gold,25)
  }else if(page==='setup'){
  header('DRIVING SETUP',()=>go(setupReturn))
