@@ -1,14 +1,14 @@
 # Timberline
 
-## Android 3.2.4 · Street cars and a lower camera
+## Android 3.3.0 · Eight playable vehicles
 
-[Download the latest signed APK](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally.apk) · [Version 3.2.4](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally-3.2.4.apk) · [Build instructions and tests](android/README.md)
+[Download the latest signed APK](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally.apk) · [Version 3.3.0](https://raw.githubusercontent.com/nuentoter/Timberline-rally/main/Timberline-Rally-3.3.0.apk) · [Build instructions and tests](android/README.md)
 
-The camera is 25% farther back and pitched down 40° from horizontal. The Finch, Lynx and Moose now have street styling and retain their existing handling.
+Choose County Drive and tap the car name on the job board. Use the garage arrows to find the Pip, Aster and Birch on page 2 and the Marten and Rockhopper on page 3. Tap your choice to save it across driving modes.
 
-[25-vehicle garage plan](docs/garage.md) · [Individual specifications](docs/vehicles.csv) · [Current garage](screenshots/garage-3.2.4.png)
+[25-vehicle garage plan](docs/garage.md) · [Individual specifications](docs/vehicles.csv) · [Current garage](screenshots/garage-3.3.0-1.png)
 
-[Stage preview](screenshots/stage-3.2.4.png) · [Town preview](screenshots/town-3.2.4.png)
+[City cars and wagon](screenshots/garage-3.3.0-2.png) · [Pickup and 4×4](screenshots/garage-3.3.0-3.png)
 
 Open **Updates** on the main menu to check for new builds, download a verified APK and start the Android installer. Gameplay stays offline. Install manually if you are on 3.1.4 or earlier.
 

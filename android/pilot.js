@@ -17,4 +17,4 @@ function run(){
  assert(page==="result"&&hits===0&&spinCount===0&&Number.isFinite(time))
  console.log(r.len,st,id,fmt(time),hits,spinCount,maxOff.toFixed(2),Math.round(peak*3.6))
 }
-for(st=0;st<3;st++)for(id=0;id<3;id++)run()
+for(st=0;st<3;st++)for(id=0;id<cars.length;id++)run()

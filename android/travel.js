@@ -18,4 +18,4 @@ function run(){
  assert(gym&&job.phase===2&&page==="race"&&place===job.to);tx=marker()[0];ty=marker()[1];countyStep(.01,false);assert(pay>0)
  assert(!hits&&!spinCount);console.log(r.len,d,id,fmt(elapsed),hits,spinCount,maxOff.toFixed(2),Math.round(topSpeed*3.6))
 }
-for(d of [0,1])for(id=0;id<3;id++)for(let i=0;i<3;i++){place=i;run()}
+for(d of [0,1])for(id=0;id<cars.length;id++)for(let i=0;i<3;i++){place=i;run()}

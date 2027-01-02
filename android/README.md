@@ -1,12 +1,12 @@
-# Timberline Rally Android 3.2.4
+# Timberline Rally Android 3.3.0
 
 Landscape, offline Android WebView port. Use Android 8 or later with a current Android System WebView. The native updater contacts GitHub on demand. Gameplay and the WebView remain offline. Tap the pause icon for recovery, auto gas, sound and performance settings. Best times use WebView local storage.
 
 Build with Python 3 and cryptography installed. Run python3 pack.py /private/path/test.pem to generate an APK. The file is created if missing. Keep the signing key outside the source tree. This archive omits the signing key, so a self-built APK will require removing the existing test app first, which clears its records.
 
-Run python3 verify.py Timberline-Rally-3.2.4.apk for archive and signature checks. Run node check.cjs with @napi-rs/canvas installed for simulated driving and input checks. The package script uses the included classes.dex and emits the binary manifest.
+Run python3 verify.py Timberline-Rally-3.3.0.apk for archive and signature checks. Run node check.cjs with @napi-rs/canvas installed for simulated driving and input checks. The package script uses the included classes.dex and emits the binary manifest.
 
-The assets folder is self-contained. The optional sprites.cpp exporter uses the Linux 2.0 sources plus SDL2 to render the atlas. Compile with g++ sprites.cpp -l:libSDL2-2.0.so.0 -o sprites and pipe ./sprites into convert -size 960x4032 -depth 8 bgra:- assets/models.png. Barlow Condensed font license is in assets/OFL.txt.
+Run `sh build-models.sh` with g++ and ImageMagick to regenerate the packed vehicle and scenery atlas. The Barlow Condensed font license is in assets/OFL.txt.
 
 ## Handling test build
 
@@ -247,3 +247,24 @@ For a coverage comparison, draw the HUD using the Lynx on Cedar Run at 188, 410 
 The chase camera moves from 1.2 to 1.5 times the original distance. Pitch drops from 47.45 to 40 degrees. Road sampling covers more ground ahead and behind, and town visibility uses the projected far corners. Ground texture density has been reduced to limit the extra buffer cost. Device performance remains to be measured.
 
 The Android launcher now says Timberline. The package, update filenames and signing identity are unchanged. The original three models have street paint and trim with no racing numbers or wings. Competition modes remain playable. The 22 additional vehicles in the [garage plan](../docs/garage.md) are proposed. No handling changes in this build.
+
+## 3.3.0 — Eight playable vehicles
+
+Use the arrows above the garage to browse three pages. Tap a vehicle to save your selection across modes. In County Drive tap the car name on the job board. Pine Ridge Valley quick drive uses the saved selection. Records use the same pages and keep the original three IDs.
+
+Each profile includes chassis, wheel, suspension, drivetrain, steering and engine sound settings. The Rockhopper has a fixed 50/50 split. The Birch uses variable AWD. The eight vehicles share one 1920 × 2040 sheet with 31 angles each and 12 scenery sprites. Its decoded RGBA size is 14.94 MiB, close to the previous 14.77 MiB. A streaming solution, variable cargo weight, body-specific collisions and low range remain future work.
+
+Run `node fleet.cjs` to exercise touch selection, persistence writes, records and the flat-road test without scenery. The handbrake test starts at 17 m/s with full right lock. Timings are simulated seconds with automatic shifting.
+
+| Vehicle | 0–60 mph | Slide distance | Final rotation |
+|---|---:|---:|---:|
+| Finch | 5.14 | 9.4 m | 179° |
+| Lynx | 3.22 | 9.9 m | 179° |
+| Moose | 4.57 | 10.1 m | 181° |
+| Pip | 7.79 | 9.4 m | 179° |
+| Aster | 6.57 | 9.8 m | 183° |
+| Birch | 5.80 | 10.6 m | 181° |
+| Marten | 6.24 | 11.6 m | 182° |
+| Rockhopper | 6.28 | 10.4 m | 178° |
+
+All 26 automated suites passed. The automated driver completed 24 stage runs and 48 connecting road runs without impacts or spins. Town pickup and drop-off positions are simulated. The randomized audit ran 192,000 steps. No physical device performance measurement was made. The APK verifier now checks each 1 MiB chunk for larger packages.

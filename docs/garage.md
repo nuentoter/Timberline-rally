@@ -1,12 +1,12 @@
 # Timberline • The 25-vehicle garage
 
-Three vehicles are playable in 3.2.4. The other 22 are proposed designs. [Download the tuning sheet](vehicles.csv) for the full set of dimensions, suspension rates, drive splits, brake bias and steering limits. Values for new cars are starting points for the simulator. Speed is a gearing ceiling in mph. Power is measured at the wheels.
+Eight vehicles are playable in 3.3.0. The other 17 are proposed designs. [Download the tuning sheet](vehicles.csv) for the full set of dimensions, suspension rates, drive splits, brake bias and steering limits. Values for new cars are starting points for the simulator. Speed is a gearing ceiling in mph. Power is measured at the wheels.
 
-![Current three street cars](../screenshots/garage-3.2.4.png)
+![Original trio](../screenshots/garage-3.3.0-1.png)
 
-**First comparison drive** — Take the same parcel from the freight yard in the Birch Estate, Marten S and Rockhopper 2. Compare their turning space at the loading bay, grip on corner exit and composure across ruts. Repeat with cargo over the rear axle. The wagon should stay composed, the pickup should gain rear grip and the short 4×4 should turn tightly while rolling more.
+**First comparison drive** — Take the same parcel from the freight yard in the Birch Estate, Marten S and Rockhopper 2. Compare their turning space at the loading bay, grip on corner exit and composure across ruts. Once payload physics ships, repeat with cargo over the rear axle. The wagon should stay composed, the pickup should gain rear grip and the short 4×4 should turn tightly while rolling more.
 
-## Current garage • 3
+## Original three
 
 | Model | Body | Drive | kg | kW | mph | Wheelbase / CG height (m) | Handling |
 |---|---|---|---:|---:|---:|---|---|
@@ -14,7 +14,11 @@ Three vehicles are playable in 3.2.4. The other 22 are proposed designs. [Downlo
 | Lynx RS | Sport sedan | AWD | 1285 | 202 | 114 | 2.56 / 0.49 | Fast launch and planted exits. Use it as the all-surface benchmark. |
 | Moose V8 | Muscle coupe | RWD | 1400 | 251 | 128 | 2.72 / 0.52 | Long power slides and a strong throttle response. Ease in the gas at corner exit. |
 
-## Wave 1 • Town and trail • 8 total
+## Wave 1 • Playable in 3.3.0 • 8 total
+
+![Pip, Aster and Birch](../screenshots/garage-3.3.0-2.png)
+
+![Marten and Rockhopper](../screenshots/garage-3.3.0-3.png)
 
 | Model | Body | Drive | kg | kW | mph | Wheelbase / CG height (m) | Handling |
 |---|---|---|---:|---:|---:|---|---|

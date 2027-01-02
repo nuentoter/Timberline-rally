@@ -23,8 +23,13 @@ assert val(sig)==259
 key.verify(split(sig[4:])[0],info,padding.PKCS1v15(),hashes.SHA256())
 parts=[data[:start],data[cd:-22],end[:16]+struct.pack('<I',start)+end[20:]]
 sha=lambda x:hashlib.sha256(x).digest()
-blocks=[sha(b'\xa5'+struct.pack('<I',len(i))+i) for i in parts]
-assert split(split(digs)[0][4:])[0]==sha(b'\x5a\x03\x00\x00\x00'+b''.join(blocks))
+# APK v2 splits each section separately into chunks of at most 1 MiB.
+blocks=[]
+for part in parts:
+ for offset in range(0,len(part),1<<20):
+  chunk=part[offset:offset+(1<<20)]
+  blocks.append(sha(b'\xa5'+struct.pack('<I',len(chunk))+chunk))
+assert split(split(digs)[0][4:])[0]==sha(b'\x5a'+struct.pack('<I',len(blocks))+b''.join(blocks))
 archive=zipfile.ZipFile(sys.argv[1]);assert not archive.testzip()
 dex=archive.read('classes.dex')
 assert hashlib.sha1(dex[32:]).digest()==dex[12:32] and zlib.adler32(dex[12:])==val(dex,8)

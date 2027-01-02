@@ -1,6 +1,6 @@
 // Exercise both shift directions, a held brake at rest and loaded suspension.
 gym=true;st=1
-for(id=0;id<3;id++){
+for(id=0;id<cars.length;id++){
  start();const startX=tx,startY=ty
  for(let k=0;k<360;k++)drive(1,0,1,false)
  assert(Math.hypot(tx-startX,ty-startY)<.001&&Math.abs(heading)<.001)
